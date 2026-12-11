@@ -3,6 +3,10 @@
 **BDRepairUSB** — App de escritorio para diagnóstico y reparación de memorias USB y microSD con protección contra escritura.
 Desarrollado por **Yasoft Soluciones Seguras**.
 
+<p align="center">
+  <img src="./full.png" alt="Interfaz principal de BDRepairUSB" width="100%">
+</p>
+
 ## ¿Qué hace?
 
 - Registra casos de memorias USB/microSD con marca, capacidad, controlador, Flash ID, herramienta usada y estado.
