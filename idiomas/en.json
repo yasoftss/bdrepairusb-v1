@@ -90,5 +90,18 @@
   "atajo.ctrl_f": "Search (Ctrl+F)",
   "atajo.ctrl_n": "New case (Ctrl+N)",
   "atajo.f1": "Help (F1)",
-  "pie.copyright": "BDRepairUSB · Yasoft Secure Solutions · Version 1.2"
+  "pie.copyright": "BDRepairUSB · Yasoft Secure Solutions · Version 1.2",
+  "tour.titulo": "Guided Tour — BDRepairUSB",
+  "tour.paso1.titulo": "Top bar",
+  "tour.paso1.texto": "Here are the main actions: Search, New case, Edit, Import and Export. Use keyboard shortcuts to go faster.",
+  "tour.paso2.titulo": "Side panel",
+  "tour.paso2.texto": "The side tabs take you to Cases, Tools, Customers, Write tips, AI Assistant and Statistics.",
+  "tour.paso3.titulo": "Cases table",
+  "tour.paso3.texto": "Shows registered cases. Use the filters above to search by brand, controller, capacity or Flash ID.",
+  "tour.paso4.titulo": "System menu",
+  "tour.paso4.texto": "From here you manage License, Appearance, theme and tool updates.",
+  "tour.paso5.titulo": "Ready to start",
+  "tour.paso5.texto": "Register your first case with New case or explore existing cases with Search.",
+  "tour.siguiente": "Next",
+  "tour.anterior": "Previous"
 }

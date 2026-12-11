@@ -90,5 +90,18 @@
   "atajo.ctrl_f": "Buscar (Ctrl+F)",
   "atajo.ctrl_n": "Nuevo caso (Ctrl+N)",
   "atajo.f1": "Ayuda (F1)",
-  "pie.copyright": "BDRepairUSB · Yasoft Soluciones Seguras · Versión 1.2"
+  "pie.copyright": "BDRepairUSB · Yasoft Soluciones Seguras · Versión 1.2",
+  "tour.titulo": "Tour guiado — BDRepairUSB",
+  "tour.paso1.titulo": "Barra superior",
+  "tour.paso1.texto": "Aquí están las acciones principales: Buscar, Nuevo caso, Editar, Importar y Exportar. Usa los atajos de teclado para ir más rápido.",
+  "tour.paso2.titulo": "Panel lateral",
+  "tour.paso2.texto": "Las pestañas del lateral te llevan a Soluciones, Herramientas, Clientes, Tips de escritura, Asistente IA y Estadísticas.",
+  "tour.paso3.titulo": "Tabla de casos",
+  "tour.paso3.texto": "Muestra los casos registrados. Usa los filtros de arriba para buscar por marca, controlador, capacidad o Flash ID.",
+  "tour.paso4.titulo": "Menú Sistema",
+  "tour.paso4.texto": "Desde aquí gestionas la Licencia, la Apariencia, el tema y las actualizaciones de herramientas.",
+  "tour.paso5.titulo": "Listo para empezar",
+  "tour.paso5.texto": "Registra tu primer caso con Nuevo caso o explora los casos existentes con Buscar.",
+  "tour.siguiente": "Siguiente",
+  "tour.anterior": "Anterior"
 }

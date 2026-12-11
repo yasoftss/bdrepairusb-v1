@@ -260,7 +260,7 @@ class App(tk.Tk):
         self._menu_principal.add_cascade(label=idioma.t("menu.exportar"), menu=m_exp)
 
         m_ayu = _submenu()
-        _item(m_ayu, idioma.t("bienvenida.titulo"), self.primeros_pasos)
+        _item(m_ayu, idioma.t("tour.titulo"), self.mostrar_tour_tk)
         _item(m_ayu, idioma.t("btn.acerca"), self._ayuda, "F1")
         m_ayu.add_separator()
         _item(m_ayu, idioma.t("btn.acerca") + "...", self._acerca_de)
@@ -394,15 +394,6 @@ class App(tk.Tk):
                       lambda _e: (self.aplicar_escala(100, guardar=True),
                                   "break")[1])
 
-        # bienvenida la primera vez
-        if self.pref.get("primera_vez", True):
-            self.pref["primera_vez"] = False
-            try:
-                preferencias.guardar(self.pref)
-            except Exception:
-                pass
-            self.after(600, self.mostrar_bienvenida_tk)
-
     def _aplicar_idioma_tk(self, codigo):
         """Reetiqueta a UI do tkinter quando o idioma muda."""
         self.idioma = codigo
@@ -427,32 +418,72 @@ class App(tk.Tk):
             except Exception:
                 pass
 
-    def mostrar_bienvenida_tk(self):
-        """Pantalla de bienvenida para usuarios nuevos (tkinter)."""
+    def mostrar_tour_tk(self):
+        """Tour guiado paso a paso para usuarios nuevos (tkinter)."""
         dlg = tk.Toplevel(self)
-        dlg.title(idioma.t("bienvenida.titulo"))
+        dlg.title(idioma.t("tour.titulo"))
         dlg.transient(self)
         dlg.grab_set()
+        dlg.geometry("600x420")
         frm = tk.Frame(dlg, bg="#ffffff")
-        frm.pack(fill="both", expand=True, padx=20, pady=16)
-        tk.Label(frm, text="\U0001f44b  " + idioma.t("bienvenida.titulo"),
-                 bg="#ffffff", font=("Segoe UI", 14, "bold")).pack(anchor="w")
-        tk.Label(frm, text=idioma.t("bienvenida.intro"),
-                 bg="#ffffff", fg="#64748b", wraplength=460,
-                 justify="left").pack(anchor="w", pady=(8, 4))
-        for texto in (idioma.t("bienvenida.paso1"),
-                      idioma.t("bienvenida.paso2"),
-                      idioma.t("bienvenida.paso3")):
-            tk.Label(frm, text="\u2713  " + texto, bg="#ffffff",
-                     fg="#10b981", wraplength=460, justify="left",
-                     font=("Segoe UI", 9)).pack(anchor="w", pady=2)
-        tk.Label(frm, text="<b>" + idioma.t("bienvenida.fin") + "</b>",
-                 bg="#ffffff", font=("Segoe UI", 9, "bold")).pack(anchor="w", pady=(8, 0))
+        frm.pack(fill="both", expand=True, padx=24, pady=20)
+
+        lbl_tit = tk.Label(frm, bg="#ffffff", font=("Segoe UI", 14, "bold"))
+        lbl_tit.pack(anchor="w")
+        lbl_num = tk.Label(frm, bg="#ffffff", fg="#10b981",
+                           font=("Segoe UI", 10, "bold"))
+        lbl_num.pack(anchor="w", pady=(4, 10))
+        txt = tk.Label(frm, bg="#ffffff", fg="#64748b",
+                       wraplength=540, justify="left", font=("Segoe UI", 11))
+        txt.pack(anchor="w", pady=(0, 20))
+        txt.pack_configure(expand=True)
+
+        pasos_tour = [
+            (idioma.t("tour.paso1.titulo"), idioma.t("tour.paso1.texto")),
+            (idioma.t("tour.paso2.titulo"), idioma.t("tour.paso2.texto")),
+            (idioma.t("tour.paso3.titulo"), idioma.t("tour.paso3.texto")),
+            (idioma.t("tour.paso4.titulo"), idioma.t("tour.paso4.texto")),
+            (idioma.t("tour.paso5.titulo"), idioma.t("tour.paso5.texto")),
+        ]
+        total = len(pasos_tour)
+        estado = {"i": 0}
+
+        def refrescar():
+            titu, cuerpo = pasos_tour[estado["i"]]
+            lbl_tit.config(text=titu)
+            lbl_num.config(text="Paso %d de %d" % (estado["i"] + 1, total))
+            txt.config(text=cuerpo)
+            b_ant.config(state="normal" if estado["i"] > 0 else "disabled")
+            if estado["i"] == total - 1:
+                b_sig.config(text=idioma.t("btn.cerrar"))
+            else:
+                b_sig.config(text=idioma.t("tour.siguiente"))
+
+        def siguiente():
+            if estado["i"] < total - 1:
+                estado["i"] += 1
+                refrescar()
+            else:
+                dlg.destroy()
+
+        def anterior():
+            if estado["i"] > 0:
+                estado["i"] -= 1
+                refrescar()
+
         btnf = tk.Frame(frm, bg="#ffffff")
-        btnf.pack(anchor="e", pady=(12, 0))
-        tk.Button(btnf, text=idioma.t("btn.cerrar"),
-                  command=dlg.destroy, bg="#10b981", fg="white",
-                  relief="flat", padx=16, pady=4).pack()
+        btnf.pack(anchor="e", pady=(16, 0))
+        b_ant = tk.Button(btnf, text=idioma.t("tour.anterior"),
+                          command=anterior, bg="#f1f5f9", fg="#334155",
+                          relief="flat", padx=16, pady=4)
+        b_ant.pack(side="left", padx=(0, 8))
+        b_ant.config(state="disabled")
+        b_sig = tk.Button(btnf, text=idioma.t("tour.siguiente"),
+                          command=siguiente, bg="#10b981", fg="white",
+                          relief="flat", padx=16, pady=4)
+        b_sig.pack(side="left")
+
+        refrescar()
 
     # ---------------- apariencia, zoom y persistencia del diseno
     def _geometria_inicial(self):

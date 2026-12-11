@@ -2005,63 +2005,78 @@ class MainWindow(QMainWindow):
 
         self._aplicar_preferencias()
 
-        # bienvenida la primera vez
-        if self.pref.get("primera_vez", True):
-            self.pref["primera_vez"] = False
-            try:
-                preferencias.guardar(self.pref)
-            except Exception:
-                pass
-            QTimer.singleShot(600, self.mostrar_bienvenida)
-
-    def mostrar_bienvenida(self):
+    def mostrar_tour(self):
         """Pantalla de bienvenida para usuarios nuevos (solo primera vez)."""
         dlg = QDialog(self)
-        dlg.setWindowTitle(self.t("bienvenida.titulo"))
-        dlg.setMinimumWidth(520)
+        dlg.setWindowTitle(self.t("tour.titulo"))
+        dlg.setMinimumWidth(600)
+        dlg.setMinimumHeight(420)
         lay = QVBoxLayout(dlg)
-        lay.setContentsMargins(20, 20, 20, 16)
-        lay.setSpacing(12)
+        lay.setContentsMargins(24, 24, 24, 20)
+        lay.setSpacing(16)
 
-        cab = QLabel("\U0001f44b  " + self.t("bienvenida.titulo"))
+        # Pasos del tour asistido
+        pasos_tour = [
+            (self.t("tour.paso1.titulo"), self.t("tour.paso1.texto")),
+            (self.t("tour.paso2.titulo"), self.t("tour.paso2.texto")),
+            (self.t("tour.paso3.titulo"), self.t("tour.paso3.texto")),
+            (self.t("tour.paso4.titulo"), self.t("tour.paso4.texto")),
+            (self.t("tour.paso5.titulo"), self.t("tour.paso5.texto")),
+        ]
+        total = len(pasos_tour)
+
+        # Índice del paso actual (mutable para los callbacks)
+        estado = {"i": 0}
+
+        cab = QLabel()
         cab.setStyleSheet("font-size:17px; font-weight:bold;")
         lay.addWidget(cab)
 
-        intro = QLabel(self.t("bienvenida.intro"))
-        intro.setWordWrap(True)
-        intro.setStyleSheet("color:#64748b;")
-        lay.addWidget(intro)
+        lbl_num = QLabel()
+        lbl_num.setStyleSheet("color:#10b981; font-weight:bold;")
+        lay.addWidget(lbl_num)
 
-        pasos = QVBoxLayout()
-        pasos.setSpacing(8)
-        for texto in (self.t("bienvenida.paso1"),
-                      self.t("bienvenida.paso2"),
-                      self.t("bienvenida.paso3")):
-            fila = QHBoxLayout()
-            num = QLabel("\u2713")
-            num.setStyleSheet("color:#10b981; font-weight:bold; min-width:24px;")
-            lbl = QLabel(texto)
-            lbl.setWordWrap(True)
-            fila.addWidget(num)
-            fila.addWidget(lbl, 1)
-            pasos.addLayout(fila)
-        lay.addLayout(pasos)
+        txt = QLabel()
+        txt.setWordWrap(True)
+        txt.setStyleSheet("color:#64748b; font-size:13px; line-height:1.5;")
+        lay.addWidget(txt)
 
-        fin = QLabel("<b>" + self.t("bienvenida.fin") + "</b>")
-        fin.setWordWrap(True)
-        lay.addWidget(fin)
+        lay.addStretch(1)
+
+        def refrescar():
+            titu, cuerpo = pasos_tour[estado["i"]]
+            cab.setText(titu)
+            lbl_num.setText("Paso %d de %d" % (estado["i"] + 1, total))
+            txt.setText(cuerpo)
+            b_ant.setEnabled(estado["i"] > 0)
+            b_sig.setText(self.t("btn.cerrar") if estado["i"] == total - 1
+                          else self.t("tour.siguiente"))
+
+        def siguiente():
+            if estado["i"] < total - 1:
+                estado["i"] += 1
+                refrescar()
+            else:
+                dlg.accept()
+
+        def anterior():
+            if estado["i"] > 0:
+                estado["i"] -= 1
+                refrescar()
 
         btns = QHBoxLayout()
-        btn_ayuda = QPushButton(self.t("btn.acerca"))
-        btn_ayuda.clicked.connect(self.acerca)
-        btns.addWidget(btn_ayuda)
+        b_ant = QPushButton(self.t("tour.anterior"))
+        b_ant.clicked.connect(anterior)
+        b_ant.setEnabled(False)
+        btns.addWidget(b_ant)
         btns.addStretch(1)
-        b_cerrar = QPushButton(self.t("btn.cerrar"))
-        b_cerrar.setDefault(True)
-        b_cerrar.clicked.connect(dlg.accept)
-        btns.addWidget(b_cerrar)
+        b_sig = QPushButton()
+        b_sig.setDefault(True)
+        b_sig.clicked.connect(siguiente)
+        btns.addWidget(b_sig)
         lay.addLayout(btns)
 
+        refrescar()
         dlg.exec_()
 
     # ---------- idioma: reetiquetar UI ao vivo
@@ -3576,8 +3591,7 @@ class MainWindow(QMainWindow):
         _accion(m_exp, "Copia de seguridad", "bd", self.exportar_bd)
 
         m_ayuda = barra.addMenu("&Ayuda")
-        _accion(m_ayuda, "Primeros pasos", "tips",
-                lambda: self.ayuda(inicial=True))
+        _accion(m_ayuda, "Tour guiado", "tips", self.mostrar_tour)
         _accion(m_ayuda, "Ayuda", "tips", self.ayuda, "F1")
         m_ayuda.addSeparator()
         _accion(m_ayuda, "Acerca de...", "logo", self.acerca_de)
