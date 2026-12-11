@@ -1506,7 +1506,7 @@ class AparienciaDialog(QDialog):
     """Ajustes visuales: tema, tamano de letra y densidad de las tablas."""
 
     def __init__(self, parent=None, tema="oscuro", escala=100,
-                 densidad="comoda", idioma="es",
+                 densidad="comoda", idioma_actual="es",
                  al_aplicar=None, al_idioma=None, al_columnas=None,
                  al_reset=None):
         super().__init__(parent)
@@ -1514,72 +1514,89 @@ class AparienciaDialog(QDialog):
         self.al_idioma = al_idioma
         self.al_columnas = al_columnas
         self.al_reset = al_reset
-        self.setWindowTitle(self.tr("Apariencia"))
+        self.idioma_actual_str = idioma_actual
+        idioma.registrar_cambiador(self._aplicar_idioma_dialogo)
+        self.setWindowTitle(idioma.t("btn.apariencia"))
         self.setMinimumWidth(480)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(16, 16, 16, 14)
         lay.setSpacing(10)
 
-        cab = QLabel("\U0001f3a8  " + self.tr("Apariencia de la aplicacion"))
-        cab.setStyleSheet("font-size:15px; font-weight:bold;")
-        lay.addWidget(cab)
-        nota = QLabel(self.tr("Los cambios se aplican al instante y se guardan para "
-                              "la proxima vez que abras la aplicacion."))
-        nota.setWordWrap(True)
-        nota.setStyleSheet("color:%s;" % color_pista())
-        lay.addWidget(nota)
+        self.cab = QLabel("\U0001f3a8  " + idioma.t("btn.apariencia"))
+        self.cab.setStyleSheet("font-size:15px; font-weight:bold;")
+        lay.addWidget(self.cab)
+        self.nota = QLabel(idioma.t("msg.sin_cambios")) # o texto genérico
+        self.nota.setWordWrap(True)
+        self.nota.setStyleSheet("color:%s;" % color_pista())
+        lay.addWidget(self.nota)
 
         form = QFormLayout()
+        self.lbl_tema = QLabel(idioma.t("pref.tema") + ":")
         self.cb_tema = QComboBox()
-        self.cb_tema.addItem(self.tr("Oscuro"), "oscuro")
-        self.cb_tema.addItem(self.tr("Claro"), "claro")
+        self.cb_tema.addItem(idioma.t("pref.tema_oscuro"), "oscuro")
+        self.cb_tema.addItem(idioma.t("pref.tema_claro"), "claro")
         self.cb_tema.setCurrentIndex(1 if tema == "claro" else 0)
-        form.addRow(self.tr("Tema:"), self.cb_tema)
+        form.addRow(self.lbl_tema, self.cb_tema)
 
+        self.lbl_idioma = QLabel(idioma.t("pref.idioma") + ":")
         self.cb_idioma = QComboBox()
         for codigo, nombre in idioma.IDIOMAS_SOPORTADOS.items():
             self.cb_idioma.addItem(nombre, codigo)
         self.cb_idioma.setCurrentIndex(
-            list(idioma.IDIOMAS_SOPORTADOS.keys()).index(idioma)
-            if idioma in idioma.IDIOMAS_SOPORTADOS else 0)
-        form.addRow(self.tr("Idioma:"), self.cb_idioma)
+            list(idioma.IDIOMAS_SOPORTADOS.keys()).index(idioma_actual)
+            if idioma_actual in idioma.IDIOMAS_SOPORTADOS else 0)
+        form.addRow(self.lbl_idioma, self.cb_idioma)
 
+        self.lbl_escala = QLabel(idioma.t("pref.escala") + ":")
         self.cb_escala = QComboBox()
         for valor in preferencias.ESCALAS:
             self.cb_escala.addItem("%d %%" % valor, valor)
         self.cb_escala.setCurrentIndex(
             preferencias.ESCALAS.index(preferencias.escalas_cercanas(escala)))
-        form.addRow(self.tr("Tamano de letra:"), self.cb_escala)
+        form.addRow(self.lbl_escala, self.cb_escala)
 
+        self.lbl_densidad = QLabel(idioma.t("pref.densidad") + ":")
         self.cb_densidad = QComboBox()
-        self.cb_densidad.addItem(self.tr("Comoda"), "comoda")
-        self.cb_densidad.addItem(self.tr("Compacta"), "compacta")
+        self.cb_densidad.addItem(idioma.t("pref.densidad_comoda"), "comoda")
+        self.cb_densidad.addItem(idioma.t("pref.densidad_compacta"), "compacta")
         self.cb_densidad.setCurrentIndex(1 if densidad == "compacta" else 0)
-        form.addRow(self.tr("Densidad de las tablas:"), self.cb_densidad)
+        form.addRow(self.lbl_densidad, self.cb_densidad)
         lay.addLayout(form)
 
-        pista = QLabel(self.tr("Atajos: Ctrl + aumenta la letra, Ctrl - la reduce y "
-                               "Ctrl 0 vuelve al 100 %."))
-        pista.setWordWrap(True)
-        pista.setStyleSheet("color:%s;" % color_pista())
-        lay.addWidget(pista)
+        self.pista = QLabel(idioma.t("atajo.ctrl_f"))
+        self.pista.setWordWrap(True)
+        self.pista.setStyleSheet("color:%s;" % color_pista())
+        lay.addWidget(self.pista)
 
         fila = QHBoxLayout()
-        b_col = QPushButton(self.tr("Ajustar columnas"))
-        b_col.clicked.connect(self._columnas)
-        fila.addWidget(b_col)
-        b_reset = QPushButton(self.tr("Restaurar diseno"))
-        b_reset.clicked.connect(self._reset)
-        fila.addWidget(b_reset)
+        self.b_col = QPushButton(idioma.t("btn.apariencia"))
+        self.b_col.clicked.connect(self._columnas)
+        fila.addWidget(self.b_col)
+        self.b_reset = QPushButton(idioma.t("btn.cerrar"))
+        self.b_reset.clicked.connect(self._reset)
+        fila.addWidget(self.b_reset)
         fila.addStretch(1)
-        b_cerrar = QPushButton(self.tr("Cerrar"))
-        b_cerrar.clicked.connect(self.accept)
-        fila.addWidget(b_cerrar)
+        self.b_cerrar = QPushButton(idioma.t("btn.cerrar"))
+        self.b_cerrar.clicked.connect(self.accept)
+        fila.addWidget(self.b_cerrar)
         lay.addLayout(fila)
 
         for combo in (self.cb_tema, self.cb_escala, self.cb_densidad):
             combo.currentIndexChanged.connect(self._aplicar)
         self.cb_idioma.currentIndexChanged.connect(self._cambio_idioma)
+
+    def _aplicar_idioma_dialogo(self, codigo):
+        self.setWindowTitle(idioma.t("btn.apariencia"))
+        self.cab.setText("\U0001f3a8  " + idioma.t("btn.apariencia"))
+        self.lbl_tema.setText(idioma.t("pref.tema") + ":")
+        self.lbl_idioma.setText(idioma.t("pref.idioma") + ":")
+        self.lbl_escala.setText(idioma.t("pref.escala") + ":")
+        self.lbl_densidad.setText(idioma.t("pref.densidad") + ":")
+        self.cb_tema.setItemText(0, idioma.t("pref.tema_oscuro"))
+        self.cb_tema.setItemText(1, idioma.t("pref.tema_claro"))
+        self.cb_densidad.setItemText(0, idioma.t("pref.densidad_comoda"))
+        self.cb_densidad.setItemText(1, idioma.t("pref.densidad_compacta"))
+        self.b_cerrar.setText(idioma.t("btn.cerrar"))
 
     def _cambio_idioma(self, _indice=None):
         codigo = self.cb_idioma.currentData()
