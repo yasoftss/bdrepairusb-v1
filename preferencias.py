@@ -15,6 +15,7 @@ import re
 ESCALAS = (90, 100, 110, 125, 150)
 TEMAS = ("oscuro", "claro")
 DENSIDADES = ("comoda", "compacta")
+IDIOMAS = ("es", "en", "pt")
 
 DEFECTO = {
     "geometria": "",        # "ancho x alto + x + y" (misma forma en Qt y tk)
@@ -22,6 +23,7 @@ DEFECTO = {
     "tema": "oscuro",
     "escala": 100,
     "densidad": "comoda",
+    "idioma": "es",         # es / en / pt
     "pestana": 0,
     "splitter": [],         # alturas del divisor vertical de Soluciones
     "columnas": {},         # {"soluciones": [anchos...], ...}
@@ -74,6 +76,9 @@ def _normaliza(datos):
 
     densidad = datos.get("densidad")
     salida["densidad"] = densidad if densidad in DENSIDADES else "comoda"
+
+    idioma = datos.get("idioma")
+    salida["idioma"] = idioma if idioma in IDIOMAS else "es"
 
     salida["pestana"] = _entero(datos.get("pestana"), 0, 20, 0)
 

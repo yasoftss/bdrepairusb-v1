@@ -23,6 +23,7 @@ from tkinter import filedialog, messagebox, ttk
 
 import fuentes
 import asistente
+import idioma
 import preferencias
 import licencia
 import detector_usb
@@ -166,6 +167,9 @@ class App(tk.Tk):
         except (TypeError, ValueError):
             self.escala = 100
         self.densidad = self.pref.get("densidad") or "comoda"
+        self.idioma = self.pref.get("idioma") or "es"
+        idioma.establecer_idioma(self.idioma, guardar=False)
+        idioma.registrar_cambiador(self._aplicar_idioma_tk)
         self.title("BDRepairUSB - Controladores, marcas y proteccion contra escritura")
         self.geometry(self._geometria_inicial())
         self.minsize(980, 620)
@@ -190,11 +194,10 @@ class App(tk.Tk):
         # ---------------- barra de menus + botones principales
         barra = tk.Frame(self, bg=CABECERA)
         barra.pack(side="top", fill="x")
-        tk.Label(barra, text="\U0001f527  Soluciones por controlador",
+        tk.Label(barra, text="\U0001f527  " + idioma.t("app.subtitulo"),
                  bg=CABECERA, fg="white",
                  font=("Segoe UI", 16, "bold")).pack(side="left", padx=14, pady=8)
-        tk.Label(barra, text="Controladores \u2022 Marcas comerciales \u2022 "
-                             "Proteccion contra escritura",
+        tk.Label(barra, text=idioma.t("app.subtitulo"),
                  bg=CABECERA, fg="#a9d9b6", font=("Segoe UI", 9)).pack(side="left")
         def _bar(texto, ico, color, accion, activo=None, atajo=None):
             btn = tk.Button(barra, text=texto, image=self._icono(ico, 24),
@@ -207,13 +210,13 @@ class App(tk.Tk):
             return btn
 
         # 4 acciones principales visibles (siempre con su texto)
-        _bar("\U0001f50d  Buscar", "buscar", AZUL, self.buscar,
+        _bar("\U0001f50d  " + idioma.t("btn.buscar"), "buscar", AZUL, self.buscar,
              "#268545", "Ctrl+F").pack(side="right", padx=(6, 0), pady=6)
-        _bar("Nuevo caso", "agregar", "#16a34a", self.agregar,
+        _bar(idioma.t("btn.nuevo_caso"), "agregar", "#16a34a", self.agregar,
              atajo="Ctrl+N").pack(side="right", pady=6)
-        _bar("\U0001f517  Importar", "importar", "#1f6b3a", self.importar_txt,
+        _bar("\U0001f517  " + idioma.t("btn.importar"), "importar", "#1f6b3a", self.importar_txt,
              "#2f8f4d", "Ctrl+I").pack(side="right", padx=6, pady=6)
-        _bar("\U0001f4e4  Exportar", "csv", "#1f6b3a", self.exportar,
+        _bar("\U0001f4e4  " + idioma.t("btn.exportar"), "csv", "#1f6b3a", self.exportar,
              "#2f8f4d", "Ctrl+E").pack(side="right", padx=6, pady=6)
 
         # ---------------- barra de menus completa
@@ -229,39 +232,39 @@ class App(tk.Tk):
                           accelerator=atajo or "")
 
         m_sis = _submenu()
-        _item(m_sis, "Licencia...", self.gestionar_licencia)
-        _item(m_sis, "Apariencia y tamano...", self._dialogo_apariencia)
-        _item(m_sis, "Comprobar actualizaciones",
+        _item(m_sis, idioma.t("btn.licencia") + "...", self.gestionar_licencia)
+        _item(m_sis, idioma.t("btn.apariencia") + "...", self._dialogo_apariencia)
+        _item(m_sis, idioma.t("menu.actualizaciones"),
               self._comprobar_actualizaciones)
         m_sis.add_separator()
-        _item(m_sis, "Salir", self._salir, "Ctrl+Q")
-        self._menu_principal.add_cascade(label="Sistema", menu=m_sis)
+        _item(m_sis, idioma.t("btn.cerrar"), self._salir, "Ctrl+Q")
+        self._menu_principal.add_cascade(label=idioma.t("menu.sistema"), menu=m_sis)
 
         m_datos = _submenu()
-        _item(m_datos, "Buscar", self.buscar, "Ctrl+F")
-        _item(m_datos, "Limpiar filtros", self.limpiar, "Ctrl+L")
-        _item(m_datos, "Buscar por Flash ID", self.buscar_flash, "Ctrl+D")
-        self._menu_principal.add_cascade(label="Datos", menu=m_datos)
+        _item(m_datos, idioma.t("btn.buscar"), self.buscar, "Ctrl+F")
+        _item(m_datos, idioma.t("label.limpiar_filtros"), self.limpiar, "Ctrl+L")
+        _item(m_datos, idioma.t("label.buscar_flash"), self.buscar_flash, "Ctrl+D")
+        self._menu_principal.add_cascade(label=idioma.t("menu.datos"), menu=m_datos)
 
         m_reg = _submenu()
-        _item(m_reg, "Nuevo caso", self.agregar, "Ctrl+N")
-        _item(m_reg, "Editar caso", self.editar, "Ctrl+Shift+E")
-        _item(m_reg, "Importar TXT", self.importar_txt, "Ctrl+I")
-        self._menu_principal.add_cascade(label="Registrar", menu=m_reg)
+        _item(m_reg, idioma.t("btn.nuevo_caso"), self.agregar, "Ctrl+N")
+        _item(m_reg, idioma.t("btn.editar"), self.editar, "Ctrl+Shift+E")
+        _item(m_reg, idioma.t("btn.importar") + " TXT", self.importar_txt, "Ctrl+I")
+        self._menu_principal.add_cascade(label=idioma.t("menu.registrar"), menu=m_reg)
 
         m_exp = _submenu()
-        _item(m_exp, "Exportar CSV", self.exportar, "Ctrl+E")
-        _item(m_exp, "Exportar a Excel", self.exportar_xlsx)
-        _item(m_exp, "Copiar ficha", self.copiar)
-        _item(m_exp, "Copia de seguridad", self.exportar_bd)
-        self._menu_principal.add_cascade(label="Exportar", menu=m_exp)
+        _item(m_exp, idioma.t("btn.exportar") + " CSV", self.exportar, "Ctrl+E")
+        _item(m_exp, idioma.t("btn.exportar") + " Excel", self.exportar_xlsx)
+        _item(m_exp, idioma.t("btn.copiar") + " ficha", self.copiar)
+        _item(m_exp, idioma.t("btn.copia_bd"), self.exportar_bd)
+        self._menu_principal.add_cascade(label=idioma.t("menu.exportar"), menu=m_exp)
 
         m_ayu = _submenu()
-        _item(m_ayu, "Primeros pasos", self.primeros_pasos)
-        _item(m_ayu, "Ayuda", self._ayuda, "F1")
+        _item(m_ayu, idioma.t("bienvenida.titulo"), self.primeros_pasos)
+        _item(m_ayu, idioma.t("btn.acerca"), self._ayuda, "F1")
         m_ayu.add_separator()
-        _item(m_ayu, "Acerca de...", self._acerca_de)
-        self._menu_principal.add_cascade(label="Ayuda", menu=m_ayu)
+        _item(m_ayu, idioma.t("btn.acerca") + "...", self._acerca_de)
+        self._menu_principal.add_cascade(label=idioma.t("menu.ayuda"), menu=m_ayu)
         self.config(menu=self._menu_principal)
 
         # atajos de teclado (en el menu solo se ven escritos)
@@ -390,6 +393,66 @@ class App(tk.Tk):
         self.bind_all("<Control-Key-0>",
                       lambda _e: (self.aplicar_escala(100, guardar=True),
                                   "break")[1])
+
+        # bienvenida la primera vez
+        if self.pref.get("primera_vez", True):
+            self.pref["primera_vez"] = False
+            try:
+                preferencias.guardar(self.pref)
+            except Exception:
+                pass
+            self.after(600, self.mostrar_bienvenida_tk)
+
+    def _aplicar_idioma_tk(self, codigo):
+        """Reetiqueta a UI do tkinter quando o idioma muda."""
+        self.idioma = codigo
+        try:
+            self.title(idioma.t("app.titulo") + " - " + MARCA)
+        except Exception:
+            pass
+        # reetiquetar barra superior
+        try:
+            # busca o frame da barra (primeiro filho)
+            for w in self.winfo_children():
+                if isinstance(w, tk.Frame):
+                    break
+            else:
+                w = None
+        except Exception:
+            w = None
+        # reetiquetar janela principal e dialogos abertos
+        for dlg in getattr(self, "_abertos", []):
+            try:
+                dlg._aplicar_idioma(codigo)
+            except Exception:
+                pass
+
+    def mostrar_bienvenida_tk(self):
+        """Pantalla de bienvenida para usuarios nuevos (tkinter)."""
+        dlg = tk.Toplevel(self)
+        dlg.title(idioma.t("bienvenida.titulo"))
+        dlg.transient(self)
+        dlg.grab_set()
+        frm = tk.Frame(dlg, bg="#ffffff")
+        frm.pack(fill="both", expand=True, padx=20, pady=16)
+        tk.Label(frm, text="\U0001f44b  " + idioma.t("bienvenida.titulo"),
+                 bg="#ffffff", font=("Segoe UI", 14, "bold")).pack(anchor="w")
+        tk.Label(frm, text=idioma.t("bienvenida.intro"),
+                 bg="#ffffff", fg="#64748b", wraplength=460,
+                 justify="left").pack(anchor="w", pady=(8, 4))
+        for texto in (idioma.t("bienvenida.paso1"),
+                      idioma.t("bienvenida.paso2"),
+                      idioma.t("bienvenida.paso3")):
+            tk.Label(frm, text="\u2713  " + texto, bg="#ffffff",
+                     fg="#10b981", wraplength=460, justify="left",
+                     font=("Segoe UI", 9)).pack(anchor="w", pady=2)
+        tk.Label(frm, text="<b>" + idioma.t("bienvenida.fin") + "</b>",
+                 bg="#ffffff", font=("Segoe UI", 9, "bold")).pack(anchor="w", pady=(8, 0))
+        btnf = tk.Frame(frm, bg="#ffffff")
+        btnf.pack(anchor="e", pady=(12, 0))
+        tk.Button(btnf, text=idioma.t("btn.cerrar"),
+                  command=dlg.destroy, bg="#10b981", fg="white",
+                  relief="flat", padx=16, pady=4).pack()
 
     # ---------------- apariencia, zoom y persistencia del diseno
     def _geometria_inicial(self):
@@ -635,23 +698,39 @@ class App(tk.Tk):
 
     def _dialogo_apariencia(self):
         top = tk.Toplevel(self)
-        top.title("Apariencia - " + MARCA)
+        top.title(idioma.t("btn.apariencia") + " - " + MARCA)
         top.transient(self)
         top.geometry("520x330")
         marco = ttk.Frame(top, padding=16)
         marco.pack(fill="both", expand=True)
-        ttk.Label(marco, text="Tamano de letra",
+        ttk.Label(marco, text=idioma.t("pref.escala"),
                   font=("Segoe UI", 10, "bold")).pack(anchor="w")
         cb = ttk.Combobox(marco, state="readonly", width=12,
                           values=[str(e) + " %" for e in preferencias.ESCALAS])
         cb.set(str(self.escala) + " %")
         cb.pack(anchor="w", pady=(2, 10))
-        ttk.Label(marco, text="Densidad de las tablas",
+        ttk.Label(marco, text=idioma.t("pref.densidad"),
                   font=("Segoe UI", 10, "bold")).pack(anchor="w")
         cd = ttk.Combobox(marco, state="readonly", width=12,
                           values=("Comoda", "Compacta"))
         cd.set("Compacta" if self.densidad == "compacta" else "Comoda")
         cd.pack(anchor="w", pady=(2, 10))
+
+        ttk.Label(marco, text="Idioma",
+                  font=("Segoe UI", 10, "bold")).pack(anchor="w")
+        ci = ttk.Combobox(marco, state="readonly", width=12,
+                          values=list(idioma.IDIOMAS_SOPORTADOS.values()))
+        ci.set(idioma.IDIOMAS_SOPORTADOS.get(self.idioma, "Español"))
+        ci.pack(anchor="w", pady=(2, 10))
+
+        def cambiar_idioma(_evento=None):
+            nombre = ci.get()
+            codigo = next((k for k, v in idioma.IDIOMAS_SOPORTADOS.items()
+                           if v == nombre), "es")
+            if codigo != self.idioma:
+                idioma.establecer_idioma(codigo)
+
+        ci.bind("<<ComboboxSelected>>", cambiar_idioma)
 
         def cambiar(_evento=None):
             self.densidad = ("compacta" if cd.get().lower().startswith("compact")
@@ -662,15 +741,14 @@ class App(tk.Tk):
         cd.bind("<<ComboboxSelected>>", cambiar)
         fila = ttk.Frame(marco)
         fila.pack(fill="x", pady=(6, 0))
-        ttk.Button(fila, text="Ajustar columnas",
+        ttk.Button(fila, text=idioma.t("btn.ajustar_columnas"),
                    command=self.ajustar_columnas).pack(side="left")
-        ttk.Button(fila, text="Restaurar diseno",
+        ttk.Button(fila, text=idioma.t("btn.restaurar_diseno"),
                    command=lambda: (self.restaurar_diseno(),
                                     top.destroy())).pack(side="left", padx=6)
         ttk.Button(fila, text="Cerrar",
                    command=top.destroy).pack(side="right")
-        ttk.Label(marco, text="La escala y la densidad se aplican a toda la "
-                             "aplicacion y se recuerdan al cerrar.",
+        ttk.Label(marco, text=idioma.t("msg.diseno_recordado"),
                   foreground=SEC, wraplength=460,
                   justify="left").pack(anchor="w", pady=(14, 0))
 
@@ -2488,7 +2566,8 @@ class App(tk.Tk):
                 self._ayuda(inicial=False)
             ttk.Button(pie, text="Ver la ayuda completa",
                        command=completa).pack(side="left")
-        ttk.Button(pie, text="Cerrar", command=top.destroy).pack(side="right")
+        ttk.Button(fila, text=idioma.t("btn.cerrar"),
+                   command=top.destroy).pack(side="right")
         return top
 
     def primeros_pasos(self):
@@ -3011,7 +3090,8 @@ class App(tk.Tk):
             self.buscar()
 
         ttk.Button(fila, text="Buscar", command=buscar).pack(side="left", padx=6)
-        ttk.Button(fila, text="Cerrar", command=top.destroy).pack(side="left")
+        ttk.Button(fila, text=idioma.t("btn.cerrar"),
+                   command=top.destroy).pack(side="right", padx=6)
         ed.bind("<Return>", lambda _e: buscar())
         if pref:
             buscar()

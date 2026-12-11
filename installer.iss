@@ -1,6 +1,6 @@
 ; BDRepairUSB - Inno Setup 6
 #define MyAppName "BDRepairUSB"
-#define MyAppVersion "1.0"
+#define MyAppVersion "1.2"
 #define MyAppPublisher "Yasoft Soluciones Seguras"
 #define MyAppExeName "BDRepairUSB.exe"
 
@@ -24,6 +24,8 @@ WizardStyle=modern
 
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "english"; MessagesFile: "compiler:Languages\English.isl"
+Name: "portuguesebr"; MessagesFile: "compiler:Languages\PortugueseBR.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked

@@ -50,6 +50,7 @@ from PyQt5.QtWidgets import (
 
 import fuentes
 import asistente
+import idioma
 import licencia
 import preferencias
 import detector_usb
@@ -1505,74 +1506,91 @@ class AparienciaDialog(QDialog):
     """Ajustes visuales: tema, tamano de letra y densidad de las tablas."""
 
     def __init__(self, parent=None, tema="oscuro", escala=100,
-                 densidad="comoda", al_aplicar=None, al_columnas=None,
+                 densidad="comoda", idioma="es",
+                 al_aplicar=None, al_idioma=None, al_columnas=None,
                  al_reset=None):
         super().__init__(parent)
         self.al_aplicar = al_aplicar
+        self.al_idioma = al_idioma
         self.al_columnas = al_columnas
         self.al_reset = al_reset
-        self.setWindowTitle("Apariencia")
+        self.setWindowTitle(self.tr("Apariencia"))
         self.setMinimumWidth(480)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(16, 16, 16, 14)
         lay.setSpacing(10)
 
-        cab = QLabel("\U0001f3a8  Apariencia de la aplicacion")
+        cab = QLabel("\U0001f3a8  " + self.tr("Apariencia de la aplicacion"))
         cab.setStyleSheet("font-size:15px; font-weight:bold;")
         lay.addWidget(cab)
-        nota = QLabel("Los cambios se aplican al instante y se guardan para "
-                      "la proxima vez que abras la aplicacion.")
+        nota = QLabel(self.tr("Los cambios se aplican al instante y se guardan para "
+                              "la proxima vez que abras la aplicacion."))
         nota.setWordWrap(True)
         nota.setStyleSheet("color:%s;" % color_pista())
         lay.addWidget(nota)
 
         form = QFormLayout()
         self.cb_tema = QComboBox()
-        self.cb_tema.addItem("Oscuro", "oscuro")
-        self.cb_tema.addItem("Claro", "claro")
+        self.cb_tema.addItem(self.tr("Oscuro"), "oscuro")
+        self.cb_tema.addItem(self.tr("Claro"), "claro")
         self.cb_tema.setCurrentIndex(1 if tema == "claro" else 0)
-        form.addRow("Tema:", self.cb_tema)
+        form.addRow(self.tr("Tema:"), self.cb_tema)
+
+        self.cb_idioma = QComboBox()
+        for codigo, nombre in idioma.IDIOMAS_SOPORTADOS.items():
+            self.cb_idioma.addItem(nombre, codigo)
+        self.cb_idioma.setCurrentIndex(
+            list(idioma.IDIOMAS_SOPORTADOS.keys()).index(idioma)
+            if idioma in idioma.IDIOMAS_SOPORTADOS else 0)
+        form.addRow(self.tr("Idioma:"), self.cb_idioma)
 
         self.cb_escala = QComboBox()
         for valor in preferencias.ESCALAS:
             self.cb_escala.addItem("%d %%" % valor, valor)
         self.cb_escala.setCurrentIndex(
             preferencias.ESCALAS.index(preferencias.escalas_cercanas(escala)))
-        form.addRow("Tamano de letra:", self.cb_escala)
+        form.addRow(self.tr("Tamano de letra:"), self.cb_escala)
 
         self.cb_densidad = QComboBox()
-        self.cb_densidad.addItem("Comoda", "comoda")
-        self.cb_densidad.addItem("Compacta", "compacta")
+        self.cb_densidad.addItem(self.tr("Comoda"), "comoda")
+        self.cb_densidad.addItem(self.tr("Compacta"), "compacta")
         self.cb_densidad.setCurrentIndex(1 if densidad == "compacta" else 0)
-        form.addRow("Densidad de las tablas:", self.cb_densidad)
+        form.addRow(self.tr("Densidad de las tablas:"), self.cb_densidad)
         lay.addLayout(form)
 
-        pista = QLabel("Atajos: Ctrl + aumenta la letra, Ctrl - la reduce y "
-                       "Ctrl 0 vuelve al 100 %.")
+        pista = QLabel(self.tr("Atajos: Ctrl + aumenta la letra, Ctrl - la reduce y "
+                               "Ctrl 0 vuelve al 100 %."))
         pista.setWordWrap(True)
         pista.setStyleSheet("color:%s;" % color_pista())
         lay.addWidget(pista)
 
         fila = QHBoxLayout()
-        b_col = QPushButton("Ajustar columnas")
+        b_col = QPushButton(self.tr("Ajustar columnas"))
         b_col.clicked.connect(self._columnas)
         fila.addWidget(b_col)
-        b_reset = QPushButton("Restaurar diseno")
+        b_reset = QPushButton(self.tr("Restaurar diseno"))
         b_reset.clicked.connect(self._reset)
         fila.addWidget(b_reset)
         fila.addStretch(1)
-        b_cerrar = QPushButton("Cerrar")
+        b_cerrar = QPushButton(self.tr("Cerrar"))
         b_cerrar.clicked.connect(self.accept)
         fila.addWidget(b_cerrar)
         lay.addLayout(fila)
 
         for combo in (self.cb_tema, self.cb_escala, self.cb_densidad):
             combo.currentIndexChanged.connect(self._aplicar)
+        self.cb_idioma.currentIndexChanged.connect(self._cambio_idioma)
+
+    def _cambio_idioma(self, _indice=None):
+        codigo = self.cb_idioma.currentData()
+        if self.al_idioma:
+            self.al_idioma(codigo)
 
     def _valores(self):
         return (self.cb_tema.currentData(),
                 int(self.cb_escala.currentData()),
-                self.cb_densidad.currentData())
+                self.cb_densidad.currentData(),
+                self.cb_idioma.currentData())
 
     def _aplicar(self, _indice=None):
         if self.al_aplicar:
@@ -1587,7 +1605,8 @@ class AparienciaDialog(QDialog):
             return
         for combo, valor in ((self.cb_tema, "oscuro"),
                              (self.cb_escala, 100),
-                             (self.cb_densidad, "comoda")):
+                             (self.cb_densidad, "comoda"),
+                             (self.cb_idioma, "es")):
             indice = combo.findData(valor)
             if indice >= 0:
                 combo.setCurrentIndex(indice)
@@ -1817,6 +1836,9 @@ class MainWindow(QMainWindow):
         TEMA_ACTUAL[0] = self.tema
         self.escala = self.pref["escala"]
         self.densidad = self.pref["densidad"]
+        self.idioma = self.pref.get("idioma", "es")
+        idioma.establecer_idioma(self.idioma, guardar=False)
+        idioma.registrar_cambiador(self._aplicar_idioma)
         self.orden_col = None
         self.orden_dir = 1
         self.setWindowTitle("BDRepairUSB - Controladores, marcas y proteccion "
@@ -1854,17 +1876,17 @@ class MainWindow(QMainWindow):
                 btn.setToolTip(consejo)
             return btn
 
-        # 5 accesos a la vista, siempre con su texto (nada se corta a 980)
+        # 5 accesos a la vista, sempre con su texto (nada se corta a 980)
         for btn, texto, ico, slot, consejo in (
-            (self.btn_buscar, "Buscar", "buscar", self.buscar,
-             "Buscar (Ctrl+F)"),
-            (self.btn_add, "Nuevo caso", "agregar", self.agregar,
-             "Nuevo caso (Ctrl+N)"),
-            (self.btn_edit, "Editar", "editar", self.editar,
+            (self.btn_buscar, self.t("btn.buscar"), "buscar", self.buscar,
+             self.t("atajo.ctrl_f")),
+            (self.btn_add, self.t("btn.nuevo_caso"), "agregar", self.agregar,
+             self.t("atajo.ctrl_n")),
+            (self.btn_edit, self.t("btn.editar"), "editar", self.editar,
              "Editar caso (F2)"),
-            (self.btn_import, "Importar", "importar", self.importar_txt,
-             "Importar TXT (Ctrl+I)"),
-            (self.btn_export, "Exportar", "csv", self.exportar,
+            (self.btn_import, self.t("btn.importar"), "importar",
+             self.importar_txt, "Importar TXT (Ctrl+I)"),
+            (self.btn_export, self.t("btn.exportar"), "csv", self.exportar,
              "Exportar CSV (Ctrl+E)"),
         ):
             _preparar(btn, texto, ico, consejo)
@@ -1904,18 +1926,19 @@ class MainWindow(QMainWindow):
                           "flash": "ASISTENTE"}
 
         contenidos = (
-            ("soluciones", "Soluciones", self._tab_soluciones()),
-            ("clientes", "Clientes", self._tab_clientes()),
-            ("marcas", "Marcas", self._tab_lista(
+            ("soluciones", self.t("tab.soluciones"), self._tab_soluciones()),
+            ("clientes", self.t("tab.clientes"), self._tab_clientes()),
+            ("marcas", self.t("tab.herramientas"), self._tab_lista(
                 self.tab_marcas,
-                ["Marca comercial", "Pais", "Sitio web", "Confiabilidad"])),
-            ("herramientas", "Herramientas", self._tab_herramientas()),
-            ("tips", "Tips escritura", self._tab_tips()),
-            ("estadisticas", "Estadisticas", self._tab_estadisticas()),
-            ("flash", "Asistente IA", self._tab_asistente()),
+                [self.t("tab.marca"), self.t("tab.pais"), self.t("tab.sitio"), self.t("tab.confiabilidad")])),
+            ("herramientas", self.t("tab.herramientas"), self._tab_herramientas()),
+            ("tips", self.t("tab.tips"), self._tab_tips()),
+            ("estadisticas", self.t("tab.estadisticas"), self._tab_estadisticas()),
+            ("flash", self.t("tab.asistente"), self._tab_asistente()),
         )
         self._botones_rail = []
         self._idx_tabs = {}
+        self._chaves_rail = {}
         for ico, texto, widget in contenidos:
             seccion = SECCIONES_RAIL.get(ico)
             if seccion:
@@ -1928,9 +1951,11 @@ class MainWindow(QMainWindow):
                 rl.addWidget(lab)
             idx = self.tabs.addTab(widget, texto)
             self._idx_tabs[ico] = idx
+            self._chaves_rail[ico] = texto  # texto já traduzido; chave armazenada abaixo
             b = QPushButton("  " + texto)
             b.setCheckable(True)
             b.setObjectName("rail")
+            b.setProperty("rail_ico", ico)
             b.setIcon(icono(ico, 48))
             b.setIconSize(QSize(26, 26))
             b.setCursor(Qt.PointingHandCursor)
@@ -1979,6 +2004,123 @@ class MainWindow(QMainWindow):
         self._atajos.append(atajo)
 
         self._aplicar_preferencias()
+
+        # bienvenida la primera vez
+        if self.pref.get("primera_vez", True):
+            self.pref["primera_vez"] = False
+            try:
+                preferencias.guardar(self.pref)
+            except Exception:
+                pass
+            QTimer.singleShot(600, self.mostrar_bienvenida)
+
+    def mostrar_bienvenida(self):
+        """Pantalla de bienvenida para usuarios nuevos (solo primera vez)."""
+        dlg = QDialog(self)
+        dlg.setWindowTitle(self.t("bienvenida.titulo"))
+        dlg.setMinimumWidth(520)
+        lay = QVBoxLayout(dlg)
+        lay.setContentsMargins(20, 20, 20, 16)
+        lay.setSpacing(12)
+
+        cab = QLabel("\U0001f44b  " + self.t("bienvenida.titulo"))
+        cab.setStyleSheet("font-size:17px; font-weight:bold;")
+        lay.addWidget(cab)
+
+        intro = QLabel(self.t("bienvenida.intro"))
+        intro.setWordWrap(True)
+        intro.setStyleSheet("color:#64748b;")
+        lay.addWidget(intro)
+
+        pasos = QVBoxLayout()
+        pasos.setSpacing(8)
+        for texto in (self.t("bienvenida.paso1"),
+                      self.t("bienvenida.paso2"),
+                      self.t("bienvenida.paso3")):
+            fila = QHBoxLayout()
+            num = QLabel("\u2713")
+            num.setStyleSheet("color:#10b981; font-weight:bold; min-width:24px;")
+            lbl = QLabel(texto)
+            lbl.setWordWrap(True)
+            fila.addWidget(num)
+            fila.addWidget(lbl, 1)
+            pasos.addLayout(fila)
+        lay.addLayout(pasos)
+
+        fin = QLabel("<b>" + self.t("bienvenida.fin") + "</b>")
+        fin.setWordWrap(True)
+        lay.addWidget(fin)
+
+        btns = QHBoxLayout()
+        btn_ayuda = QPushButton(self.t("btn.acerca"))
+        btn_ayuda.clicked.connect(self.acerca)
+        btns.addWidget(btn_ayuda)
+        btns.addStretch(1)
+        b_cerrar = QPushButton(self.t("btn.cerrar"))
+        b_cerrar.setDefault(True)
+        b_cerrar.clicked.connect(dlg.accept)
+        btns.addWidget(b_cerrar)
+        lay.addLayout(btns)
+
+        dlg.exec_()
+
+    # ---------- idioma: reetiquetar UI ao vivo
+    def _aplicar_idioma(self, codigo):
+        """Reetiqueta toda a interface quando o idioma muda."""
+        self.idioma = codigo
+        try:
+            from nucleo import MARCA
+        except Exception:
+            MARCA = "Yasoft"
+        self.setWindowTitle(
+            t("app.titulo") + " - " + MARCA)
+        # toolbar
+        if hasattr(self, "btn_buscar"):
+            self.btn_buscar.setText(t("btn.buscar"))
+            self.btn_buscar.setToolTip(t("atajo.ctrl_f"))
+        if hasattr(self, "btn_add"):
+            self.btn_add.setText(t("btn.nuevo_caso"))
+            self.btn_add.setToolTip(t("atajo.ctrl_n"))
+        if hasattr(self, "btn_edit"):
+            self.btn_edit.setText(t("btn.editar"))
+            self.btn_edit.setToolTip(t("atajo.f2") if False else "Editar caso (F2)")
+        if hasattr(self, "btn_import"):
+            self.btn_import.setText(t("btn.importar"))
+            self.btn_import.setToolTip(t("btn.importar") + " (Ctrl+I)")
+        if hasattr(self, "btn_export"):
+            self.btn_export.setText(t("btn.exportar"))
+            self.btn_export.setToolTip(t("btn.exportar") + " (Ctrl+E)")
+        # menus
+        self._construir_menus()
+        # aviso de respaldo
+        if hasattr(self, "lbl_aviso"):
+            self.lbl_aviso.setText(t("msg.respaldo_obligatorio"))
+        # reetiquetar abas do rail se existirem
+        if hasattr(self, "_botones_rail"):
+            mapa_chaves = {
+                "soluciones": "tab.soluciones",
+                "clientes": "tab.clientes",
+                "marcas": "tab.herramientas",
+                "herramientas": "tab.herramientas",
+                "tips": "tab.tips",
+                "estadisticas": "tab.estadisticas",
+                "flash": "tab.asistente",
+            }
+            for b in self._botones_rail:
+                ico = b.property("rail_ico")
+                chave = mapa_chaves.get(ico) if ico else None
+                if chave:
+                    b.setText("  " + self.t(chave))
+        # notificar telas abertas
+        for dlg in getattr(self, "_abertos", []):
+            try:
+                dlg._aplicar_idioma(codigo)
+            except Exception:
+                pass
+        self._aplicar_preferencias()
+
+    def t(self, chave, **kwargs):
+        return idioma.t(chave, **kwargs)
 
     # ---------- construir UI
     def _tab_soluciones(self):
@@ -3974,14 +4116,20 @@ class MainWindow(QMainWindow):
 
     def apariencia(self):
         dialogo = AparienciaDialog(
-            self, self.tema, self.escala, self.densidad,
+            self, self.tema, self.escala, self.densidad, self.idioma,
             al_aplicar=self._aplicar_apariencia,
+            al_idioma=self._aplicar_idioma_dialogo,
             al_columnas=self.ajustar_columnas,
             al_reset=self.restaurar_diseno)
         dialogo.exec_()
 
-    def _aplicar_apariencia(self, tema, escala, densidad):
+    def _aplicar_idioma_dialogo(self, codigo):
+        idioma.establecer_idioma(codigo)
+
+    def _aplicar_apariencia(self, tema, escala, densidad, idioma_codigo):
         self.densidad = densidad if densidad in ("comoda", "compacta") else "comoda"
+        if idioma_codigo != self.idioma:
+            idioma.establecer_idioma(idioma_codigo)
         if tema != self.tema:
             self.aplicar_tema(tema)
         self.aplicar_escala(escala)

@@ -23,7 +23,7 @@ SOLO_LECTURA = False
 # ------------------------------------------------------- Marca del producto
 MARCA = "Yasoft Soluciones Seguras"
 MARCA_LARGA = "Desarrollado por " + MARCA
-APP_VERSION = "1.0"
+APP_VERSION = "1.2"
 
 
 def _dir_origen():
