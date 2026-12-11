@@ -17,6 +17,9 @@ BDRepairUSB_selectivos.zip
 _filelist.txt
 _files_to_zip.txt
 _html_parte*.py
+_fix_tk.py
+_patch_rail.py
+_patch_tk2.py
 *.out
 
 # --- Datos privados de licencia del usuario ---

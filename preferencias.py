@@ -24,6 +24,7 @@ DEFECTO = {
     "escala": 100,
     "densidad": "comoda",
     "idioma": "es",         # es / en / pt
+    "primera_vez": True,    # bienvenida solo la primera vez
     "pestana": 0,
     "splitter": [],         # alturas del divisor vertical de Soluciones
     "columnas": {},         # {"soluciones": [anchos...], ...}

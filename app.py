@@ -2110,7 +2110,7 @@ class MainWindow(QMainWindow):
                 ico = b.property("rail_ico")
                 chave = mapa_chaves.get(ico) if ico else None
                 if chave:
-                    b.setText("  " + self.t(chave))
+                    b.setText("  " + self.t(clave))
         # notificar telas abertas
         for dlg in getattr(self, "_abertos", []):
             try:

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="claro">
+<html lang="es" data-theme="oscuro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -205,7 +205,7 @@ details p { padding: 14px 18px 16px 18px; margin: 0; }
       BDRepairUSB
     </a>
     <button class="tema-toggle" id="btnTema" onclick="toggleTema()" title="Cambiar tema claro/oscuro">
-      <span class="icono">🌙</span>Oscuro
+      <span class="icono">☀️</span>Claro
     </button>
     <button class="tema-toggle" id="btnIdioma" onclick="ciclarIdioma()" title="Cambiar idioma">
       <span class="icono">🌐</span>Idioma
@@ -681,7 +681,7 @@ herramienta = Phison MPALL v3.32.01</pre>
 (function() {
   const html = document.documentElement;
   const btn = document.getElementById('btnTema');
-  const temaGuardado = localStorage.getItem('bdrepair_tema') || 'claro';
+  const temaGuardado = localStorage.getItem('bdrepair_tema') || 'oscuro';
   function aplicarTema(tema) {
     if (tema === 'oscuro') {
       html.setAttribute('data-theme', 'oscuro');
