@@ -1,0 +1,3 @@
+OK 154
+['id', 'marca', 'capacidad', 'controlador', 'controller_number', 'flash_id_code', 'flash_ide_name', 'herramienta', 'fecha_agregado', 'observaciones', 'estado']
+connect -> <class 'sqlite3.Connection'>

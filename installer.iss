@@ -1,0 +1,63 @@
+; BDRepairUSB - Inno Setup 6
+#define MyAppName "BDRepairUSB"
+#define MyAppVersion "1.0"
+#define MyAppPublisher "Yasoft Soluciones Seguras"
+#define MyAppExeName "BDRepairUSB.exe"
+
+[Setup]
+AppId={{A1B2C3D4-E5F6-7890-ABCD-1234567890AB}}
+AppName={#MyAppName}
+AppVersion={#MyAppVersion}
+AppPublisher={#MyAppPublisher}
+DefaultDirName={localappdata}\Programs\{#MyAppName}
+DefaultGroupName={#MyAppName}
+DisableProgramGroupPage=yes
+PrivilegesRequired=lowest
+AllowNoIcons=yes
+OutputDir=installer_output
+OutputBaseFilename=BDRepairUSB_Setup_{#MyAppVersion}
+SetupIconFile=BDRepairUSB.ico
+UninstallDisplayIcon={app}\{#MyAppExeName}
+Compression=lzma
+SolidCompression=yes
+WizardStyle=modern
+
+[Languages]
+Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+[Files]
+Source: "dist\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+
+[Icons]
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
+Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+
+[UninstallDelete]
+Type: files; Name: "{localappdata}\BDRepairUSB\datos.bin.bak.*"
+
+[Code]
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  DataDir, OldDataBin, NewDataBin: string;
+begin
+  if CurStep = ssInstall then begin
+    // Crear carpeta de datos del usuario (%LOCALAPPDATA%\BDRepairUSB)
+    DataDir := ExpandConstant('{localappdata}') + '\BDRepairUSB';
+    if not DirExists(DataDir) then
+      CreateDir(DataDir);
+
+    // Migracion: si existe datos.bin viejo junto al .exe (version anterior),
+    // copiarlo a la nueva ubicacion para no perder datos del usuario.
+    OldDataBin := ExpandConstant('{app}') + '\datos.bin';
+    NewDataBin := DataDir + '\datos.bin';
+    if FileExists(OldDataBin) and not FileExists(NewDataBin) then
+      CopyFile(OldDataBin, NewDataBin, False);
+  end;
+end;

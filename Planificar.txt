@@ -1,0 +1,6 @@
+1-Arreglar los ID jerarquícamente de la base de datos.
+2- Arreglar este error que sale cuando se activa la licencia:
+Traceback (most recent call last):
+  File "app.py", line 687, in elegir_fichero
+  File "app.py", line 635, in recargar
+ValueError: incomplete format

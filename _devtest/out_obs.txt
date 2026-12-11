@@ -1,0 +1,2 @@
+con observaciones: 1
+  595 'Tip (SMI (Silicon Motion)): Modelos frecuentes en la BD: SM3257ENAA, SM3257ENBA, SM3257ENLT, SM3267A'

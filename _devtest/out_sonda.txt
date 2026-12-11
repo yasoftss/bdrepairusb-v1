@@ -1,0 +1,15 @@
+======================================================================
+https://usbdev.ru/files/
+  ERROR: URLError <urlopen error _ssl.c:1059: The handshake operation timed out>
+======================================================================
+https://usbdev.ru/news/
+  ERROR: URLError <urlopen error [WinError 10054] Se ha forzado la interrupción de una conexión existente por el host remoto>
+======================================================================
+https://flashboot.ru/files/
+  ERROR: URLError <urlopen error [Errno 11001] getaddrinfo failed>
+======================================================================
+https://flashboot.ru/files/page1/
+  ERROR: URLError <urlopen error [Errno 11001] getaddrinfo failed>
+======================================================================
+https://flashboot.ru/files/utility/
+  ERROR: URLError <urlopen error [Errno 11001] getaddrinfo failed>

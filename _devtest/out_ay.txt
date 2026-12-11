@@ -1,0 +1,36 @@
+== nucleo ayuda ==
+  OK   html largo -> 5184
+  OK   html tiene secciones
+  OK   html con licencia
+  OK   html sin asteriscos sueltos
+  OK   html sin backticks
+  OK   html escapa tags
+  OK   texto largo -> 3079
+  OK   texto con secciones
+  OK   texto con atajos
+  OK   texto sin etiquetas
+  OK   texto sin asteriscos
+  OK   marcadores
+  OK   marcar_visto
+  OK   visto tras marcar
+== Qt ==
+  OK   barra de menus con Ayuda -> ['&Ayuda']
+  OK   menu Ayuda existe -> ['&Ayuda']
+   entradas: ['Como funciona esta aplicacion', 'Primeros pasos', 'Licencia...', 'Acerca de...', 'Salir']
+  OK   entradas del menu -> ['Como funciona esta aplicacion', 'Primeros pasos', 'Licencia...', 'Acerca de...', 'Salir']
+  OK   F1 en la ayuda -> ['Como funciona esta aplicacion', 'Primeros pasos', 'Licencia...', 'Acerca de...', 'Salir']
+  OK   AyudaDialog primeros pasos -> Primeros pasos
+  OK   visor con html -> 17519
+  OK   boton ayuda completa
+  OK   AyudaDialog completa -> Ayuda de BDRepairUSB
+  OK   metodos de ayuda
+  OK   info_licencia -> {'estado': 'Sin licencia activa', 'precio': '500 CUP', 'tarjeta': '9238-1299-7843-7335', 'telefono': '52980404'}
+== tkinter ==
+  OK   menu de tk -> .!menu
+   entradas: ['Como funciona esta aplicacion  [F1]', 'Primeros pasos', 'Licencia...', 'Acerca de...', 'Salir']
+  OK   entradas de tk -> ['Como funciona esta aplicacion  [F1]', 'Primeros pasos', 'Licencia...', 'Acerca de...', 'Salir']
+  OK   dialogo de tk abierto -> Primeros pasos
+  OK   ayuda completa de tk -> Ayuda de BDRepairUSB
+  OK   info de tk
+
+SMOKE AYUDA OK

@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "C:\Users\Admin\AppData\Local\Temp\opencode\dbg_stats2.py", line 12, in <module>
+    filas = c.execute(
+            ~~~~~~~~~^
+        "SELECT herramienta, estado FROM soluciones WHERE " + expr +
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        " LIKE ?", ("%" + clave + "%")).fetchall()
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.ProgrammingError: Incorrect number of bindings supplied. The current statement uses 1, and there are 8 supplied.
+Traceback (most recent call last):
+  File "C:\Users\Admin\AppData\Local\Temp\opencode\dbg_stats2.py", line 20, in <module>
+    print("norm:", nucleo.normaliza_estado(filas[0][1]))
+                                           ^^^^^
+NameError: name 'filas' is not defined

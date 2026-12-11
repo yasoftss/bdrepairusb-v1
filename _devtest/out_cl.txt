@@ -1,0 +1,3 @@
+antes: NULL= 594 vacio= 0 texto= 1
+valor puesto en 595: None
+despues: NULL= 595 vacio= 0 texto= 0

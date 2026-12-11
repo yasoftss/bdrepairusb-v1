@@ -1,0 +1,39 @@
+== stats_familia ==
+   phison: {'casos': 154, 'reparados': 98, 'no_reparados': 28, 'en_proceso': 28, 'efectividad': 64}
+  OK   phison casos -> 154
+  OK   phison reparados -> 98
+  OK   phison efectividad -> 64
+  OK   phison herramientas -> 5
+  OK   phison mejor -> ('Phison MPALL', 11, 11, 100)
+   alcor: {'casos': 12, 'reparados': 0, 'efectividad': 0} ('AlcorMP', 11, 0, 0)
+  OK   alcor 12 casos -> 12
+  OK   alcor 0 reparados
+  OK   toshiba 11/11 -> {'casos': 11, 'reparados': 11, 'no_reparados': 0, 'en_proceso': 0, 'efectividad': 100, 'herramientas': [('Toshiba Restore', 11, 11, 100)], 'mejor': ('Toshiba Restore', 11, 11, 100)}
+  OK   generico = total -> 595
+  OK   sin db devuelve None
+  OK   clave vacia
+  OK   clave inexistente sin casos
+== tips_html con casos ==
+  OK   html con bloque de casos
+  OK   html cita phison -> ['b>154 casos']
+  OK   html avisa de alcor
+  OK   html mejor herramienta
+  OK   html sin db sigue funcionando
+== tips_planos con casos ==
+  OK   planos con bloque -> ['   [segun tu BD] 154 casos: 98 reparados, 28 no reparados, 28 en proceso (64% de efectividad)']
+  OK   planos avisa alcor
+  OK   planos mejor herramienta
+  OK   planos sin db ok
+  OK   planos sin html
+== Qt ==
+  OK   combo de tips poblado -> 52
+  OK   lista de tips paralela -> (52, 52)
+  OK   tips con stats en la pestana
+  OK   aviso sin seleccion -> 1
+  OK   fila seleccionada -> 595
+  OK   sin excepcion al aplicar
+  OK   observaciones guardado -> Tip (SMI (Silicon Motion)): Modelos frecuentes en la BD: SM3257ENAA, SM3257ENBA, SM3257ENL
+  OK   acumula lo anterior
+  OK   revertido -> Tip (SMI (Silicon Motion)): Modelos frec
+
+SMOKE TIPS OK

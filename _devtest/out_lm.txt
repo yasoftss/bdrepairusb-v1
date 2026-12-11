@@ -1,0 +1,33 @@
+== asistente + servidor falso en 8123 ==
+  OK   url_base usa el puerto del usuario -> http://localhost:8123/v1/
+  OK   sin url guardada usa el catalogo
+  OK   lista modelos del servidor local -> ['modelo-local-uno', 'modelo-local-dos']
+  OK   etiqueta nueva
+  OK   401 local menciona la clave local -> Si activaste «Require API key» en tu servidor local, pega tu clave local en «Configurar asistente».
+  OK   401 local cita LM Studio -> La clave de API no es valida para LM Studio (local).
+  OK   con la clave local si lista -> ['modelo-local-uno', 'modelo-local-dos']
+== Qt dialogo + pestana ==
+  OK   auto-lista al abrir -> 1
+  OK   clave habilitada en lmstudio
+  OK   url habilitada en lmstudio
+  OK   precarga la url guardada -> http://localhost:8123/v1
+  OK   data guarda la url -> {'proveedor': 'lmstudio', 'modelo': 'm1', 'clave': '', 'url': 'http://localhost:8123/v1'}
+  OK   placeholder de clave opcional -> opcional: solo si tu servidor exige clave
+  OK   gemini bloquea la url
+  OK   gemini pide clave
+  OK   selector de modelo en la pestana
+  OK   selector sin modelo avisa -> (sin modelo: pulsa Configurar)
+  OK   selector muestra el guardado -> modelo-local-uno
+  OK   elegir modelo guarda al instante -> modelo-local-dos
+  OK   recargar lista la lista -> 2
+== oscuro por defecto ==
+  OK   MainWindow arranca en oscuro
+  OK   AsistenteDialog arranca en oscuro
+  OK   ventana sin tema queda en oscuro -> oscuro
+== tkinter pestana ==
+  OK   selector tk existe
+  OK   selector tk refleja lo guardado -> nvidia/nemotron-3-nano-4b
+  OK   recargar tk lista -> ('t1', 't2')
+  OK   tk guarda al instante -> {'modelo': 't2'}
+
+SMOKE LMSTUDIO OK

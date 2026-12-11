@@ -1,0 +1,24 @@
+# --- Exclusiones pedidas por el usuario ---
+opencode/
+.opencode/
+installer_output/
+dist/
+licencia_yasoft.txt
+licencia.py
+generar_licencia.py
+opencode.json
+
+# --- Artefactos de compilación / temporales ---
+__pycache__/
+*.pyc
+build/
+*.spec.bak
+BDRepairUSB_selectivos.zip
+_filelist.txt
+_files_to_zip.txt
+_html_parte*.py
+*.out
+
+# --- Datos privados de licencia del usuario ---
+licencia_yasser.lic
+licencia_yasser.txt
