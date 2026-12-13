@@ -170,7 +170,7 @@ class App(tk.Tk):
         self.idioma = self.pref.get("idioma") or "es"
         idioma.establecer_idioma(self.idioma, guardar=False)
         idioma.registrar_cambiador(self._aplicar_idioma_tk)
-        self.title("BDRepairUSB - Controladores, marcas y proteccion contra escritura")
+        self.title(idioma.t("app.titulo"))
         self.geometry(self._geometria_inicial())
         self.minsize(980, 620)
         self.configure(bg=BG)
@@ -308,11 +308,11 @@ class App(tk.Tk):
         self.nb = nb
         self._tab_soluciones(nb)
         self.tab_clientes = self._tab_clientes(nb)
-        self.tab_marcas = self._tab_aux(nb, "Marcas comerciales",
+        self.tab_marcas = self._tab_aux(nb, idioma.t("tab.marcas"),
                                         ("nombre", "pais_origen", "sitio_web",
                                          "confiabilidad"),
-                                        ("Marca comercial", "Pais", "Sitio web",
-                                         "Confiabilidad"))
+                                        (idioma.t("tab.marca"), idioma.t("tab.pais"),
+                                         idioma.t("tab.sitio"), idioma.t("tab.confiabilidad")))
         self.tab_herr = self._tab_herramientas(nb)
         self._tab_tips(nb)
         self._tab_estadisticas(nb)
@@ -320,14 +320,18 @@ class App(tk.Tk):
         nb.pack(side="left", fill="both", expand=True, padx=12, pady=10)
 
         self._botones_rail = []
-        secciones_rail = {"Soluciones": "TRABAJO", "Marcas": "CATALOGO",
-                          "Tips escritura": "ANALISIS",
-                          "Asistente IA": "ASISTENTE"}
+        secciones_rail = {idioma.t("tab.soluciones"): "TRABAJO",
+                          idioma.t("tab.clientes"): "CATALOGO",
+                          idioma.t("tab.tips"): "ANALISIS",
+                          idioma.t("tab.asistente"): "ASISTENTE"}
         for i, (ico, texto) in enumerate((
-                ("soluciones", "Soluciones"), ("clientes", "Clientes"),
-                ("marcas", "Marcas"), ("herramientas", "Herramientas"),
-                ("tips", "Tips escritura"), ("estadisticas", "Estadisticas"),
-                ("flash", "Asistente IA"))):
+                ("soluciones", idioma.t("tab.soluciones")),
+                ("clientes", idioma.t("tab.clientes")),
+                ("marcas", idioma.t("tab.marcas")),
+                ("herramientas", idioma.t("tab.herramientas")),
+                ("tips", idioma.t("tab.tips")),
+                ("estadisticas", idioma.t("tab.estadisticas")),
+                ("flash", idioma.t("tab.asistente")))):
             seccion = secciones_rail.get(texto)
             if seccion:
                 if self._botones_rail:
@@ -356,7 +360,7 @@ class App(tk.Tk):
         self.bar.pack(side="bottom", fill="x")
         if os.path.exists(_ruta_datos_bin_tk()):
             self.bar.config(
-                text="  AVISO: antes de cambiar datos, se te pedirá respaldo de datos.bin.")
+                text="  " + idioma.t("msg.respaldo_obligatorio"))
 
         self.cargar_filtros()
         self.cargar_tablas_aux()
@@ -828,30 +832,30 @@ class App(tk.Tk):
     # ---------------- construccion
     def _tab_soluciones(self, nb):
         tab = ttk.Frame(nb)
-        nb.add(tab, text="\U0001f6e0  Soluciones")
+        nb.add(tab, text=idioma.t("tab.soluciones"))
 
-        filtros = ttk.LabelFrame(tab, text=" \U0001f50d  Filtros de busqueda ",
+        filtros = ttk.LabelFrame(tab, text=idioma.t("label.filtros_busqueda"),
                                  padding=8)
         filtros.pack(fill="x", padx=8, pady=8)
         fila1 = ttk.Frame(filtros)
         fila1.pack(fill="x")
-        self.cb_marca = self._combo(fila1, "Marca:", 18)
-        self.cb_ctrl = self._combo(fila1, "Controlador:", 18)
-        self.cb_part = self._combo(fila1, "Part-Number:", 18)
-        self.cb_flash = self._combo(fila1, "Flash ID:", 18)
+        self.cb_marca = self._combo(fila1, idioma.t("label.marca"), 18)
+        self.cb_ctrl = self._combo(fila1, idioma.t("label.controlador"), 18)
+        self.cb_part = self._combo(fila1, idioma.t("label.part_number"), 18)
+        self.cb_flash = self._combo(fila1, idioma.t("label.flash_id"), 18)
 
         # boton para mostrar/ocultar filtros secundarios
         self.b_mas_filtros = ttk.Button(
-            filtros, text="Mas filtros \u25bc", command=self._alternar_filtros_tk)
+            filtros, text=idioma.t("label.mas_filtros"), command=self._alternar_filtros_tk)
         self.b_mas_filtros.pack(anchor="w", pady=(4, 0))
 
         # fila2 plegable (Capacidad, Herramienta, Estado, Limite)
         self.fila2 = ttk.Frame(filtros)
-        self.cb_cap = self._combo(self.fila2, "Capacidad:", 12)
-        self.cb_herr = self._combo(self.fila2, "Herramienta:", 20)
-        self.cb_estado = self._combo(self.fila2, "Estado:", 14)
+        self.cb_cap = self._combo(self.fila2, idioma.t("label.capacidad"), 12)
+        self.cb_herr = self._combo(self.fila2, idioma.t("label.herramienta"), 20)
+        self.cb_estado = self._combo(self.fila2, idioma.t("label.estado"), 14)
         self.cb_estado["values"] = ("", "Reparado", "En proceso", "No reparado")
-        self.cb_limite = self._combo(self.fila2, "Limite:", 8)
+        self.cb_limite = self._combo(self.fila2, idioma.t("label.limite"), 8)
         self.cb_limite["values"] = ("100", "250", "500", "1000", "Todas")
         self.cb_limite.set("500")
         for cb in (self.cb_cap, self.cb_herr, self.cb_estado, self.cb_limite):
@@ -866,7 +870,7 @@ class App(tk.Tk):
 
         marco_txt = ttk.Frame(tab)
         marco_txt.pack(fill="x", padx=8)
-        ttk.Label(marco_txt, text="Texto libre:").pack(side="left", padx=(0, 4))
+        ttk.Label(marco_txt, text=idioma.t("label.texto_libre")).pack(side="left", padx=(0, 4))
         self.txt = ttk.Entry(marco_txt)
         self.txt.pack(side="left", fill="x", expand=True)
         self.txt.bind("<Return>", lambda e: self.buscar())
@@ -880,8 +884,9 @@ class App(tk.Tk):
         self.tree = ttk.Treeview(marco_arbol, columns=columnas,
                                  show="headings", height=16,
                                  selectmode="browse")
-        for col, titulo, ancho in COLS:
-            self.tree.heading(col, text=titulo, command=lambda c=col: self.ordenar(c))
+        for col, _, ancho in COLS:
+            self.tree.heading(col, text=idioma.t("tabla.columna." + col),
+                              command=lambda c=col: self.ordenar(c))
             self.tree.column(col, width=ancho, anchor="w", stretch=False)
         for estado, (bg, fg) in ESTADO_STYLE.items():
             self.tree.tag_configure(_tag_estado(estado), background=bg,
@@ -906,14 +911,13 @@ class App(tk.Tk):
 
         bajo = ttk.Frame(pan)
         pan.add(bajo, weight=2)
-        tk.Label(bajo, text="\U0001f4cb  Ficha del caso + tip de proteccion contra "
-                            "escritura", bg=BG, fg=CABECERA, anchor="w",
-                 font=("Segoe UI", 10, "bold")).pack(fill="x")
+        tk.Label(bajo, text="\U0001f4cb  " + idioma.t("msg.ficha_caso"), bg=BG,
+                 fg=CABECERA, anchor="w", font=("Segoe UI", 10, "bold")).pack(fill="x")
         botones = ttk.Frame(bajo)
         botones.pack(fill="x")
-        ttk.Button(botones, text="\U0001f4cb  Copiar", width=14,
+        ttk.Button(botones, text="\U0001f4cb  " + idioma.t("btn.copiar"), width=14,
                    command=self.copiar).pack(side="left")
-        ttk.Button(botones, text="\U0001f9f9  Limpiar filtros", width=16,
+        ttk.Button(botones, text="\U0001f9f9  " + idioma.t("label.limpiar_filtros"), width=16,
                    command=self.limpiar).pack(side="left", padx=6)
         self.det = tk.Text(bajo, wrap="word", bg="#fbfffb", bd=1,
                            relief="solid", font=("Segoe UI", 10))
@@ -949,7 +953,7 @@ class App(tk.Tk):
     # ---------------- pestana de herramientas (CRUD)
     def _tab_herramientas(self, nb):
         tab = ttk.Frame(nb)
-        nb.add(tab, text="  Herramientas")
+        nb.add(tab, text=idioma.t("tab.herramientas"))
         ttk.Label(tab, text="  Herramientas USB y MicroSD",
                   font=("Segoe UI", 11, "bold")).pack(anchor="w", padx=8,
                                                        pady=(8, 0))
@@ -960,16 +964,16 @@ class App(tk.Tk):
 
         barra = ttk.Frame(tab)
         barra.pack(fill="x", padx=8, pady=(8, 4))
-        self.b_herr_add = ttk.Button(barra, text="Agregar",
+        self.b_herr_add = ttk.Button(barra, text=idioma.t("btn.agregar"),
                                      command=self.herr_agregar)
         self.b_herr_add.pack(side="left", padx=(0, 4))
-        self.b_herr_edit = ttk.Button(barra, text="Editar",
+        self.b_herr_edit = ttk.Button(barra, text=idioma.t("btn.editar"),
                                       command=self.herr_editar)
         self.b_herr_edit.pack(side="left", padx=4)
-        self.b_herr_del = ttk.Button(barra, text="Borrar",
+        self.b_herr_del = ttk.Button(barra, text=idioma.t("btn.borrar"),
                                      command=self.herr_borrar)
         self.b_herr_del.pack(side="left", padx=4)
-        ttk.Label(barra, text="Buscar:").pack(side="left", padx=(16, 4))
+        ttk.Label(barra, text=idioma.t("label.buscar")).pack(side="left", padx=(16, 4))
         self.txt_herr = ttk.Entry(barra, width=34)
         self.txt_herr.pack(side="left")
         self.txt_herr.bind("<KeyRelease>", lambda _e: self.pintar_herr())
@@ -1136,30 +1140,29 @@ class App(tk.Tk):
     # ---------------- asistente IA
     def _tab_asistente(self, nb):
         tab = ttk.Frame(nb)
-        nb.add(tab, text="\U0001f4ac  Asistente IA")
+        nb.add(tab, text=idioma.t("tab.asistente"))
 
         cab = ttk.Frame(tab)
         cab.pack(fill="x", padx=8, pady=(8, 2))
-        ttk.Label(cab, text="Asistente de reparacion: USB, microSD, SSD, "
-                            "M.2 y HDD",
+        ttk.Label(cab, text=idioma.t("msg.asistente_titulo"),
                   font=("Segoe UI", 11, "bold")).pack(side="left")
-        self.b_adj = ttk.Button(cab, text="Adjuntar casos",
+        self.b_adj = ttk.Button(cab, text=idioma.t("btn.adjuntar_casos"),
                                 command=self.elegir_casos_chat)
         self.b_adj.pack(side="right", padx=2)
-        ttk.Button(cab, text="Limpiar",
+        ttk.Button(cab, text=idioma.t("btn.limpiar"),
                    command=self.limpiar_chat).pack(side="right", padx=2)
-        ttk.Button(cab, text="Configurar",
+        ttk.Button(cab, text=idioma.t("btn.configurar"),
                    command=self.configurar_asistente).pack(side="right", padx=2)
 
         fila_mod = ttk.Frame(tab)
         fila_mod.pack(fill="x", padx=8, pady=(0, 4))
-        ttk.Label(fila_mod, text="Modelo:").pack(side="left")
+        ttk.Label(fila_mod, text=idioma.t("modelo.label")).pack(side="left")
         self.cb_modelo_chat = ttk.Combobox(fila_mod, width=50,
                                            state="readonly")
         self.cb_modelo_chat.pack(side="left", padx=6)
         self.cb_modelo_chat.bind("<<ComboboxSelected>>",
                                  self._elegir_modelo_chat)
-        ttk.Button(fila_mod, text="Recargar lista",
+        ttk.Button(fila_mod, text=idioma.t("btn.recargar_lista"),
                    command=self.recargar_modelos_chat).pack(side="left")
         self._cargar_modelo_chat()
 
@@ -1167,9 +1170,7 @@ class App(tk.Tk):
         self.lbl_estado_ia.pack(anchor="w", padx=8)
         self._pintar_estado_ia()
 
-        ttk.Label(tab, text="Responde con tu propia clave de IA y con los "
-                            "datos reales de tu base de datos. Requiere "
-                            "licencia y no inventa versiones.",
+        ttk.Label(tab, text=idioma.t("msg.asistente_descripcion"),
                   foreground=SEC).pack(anchor="w", padx=8, pady=(0, 4))
 
         marco = ttk.Frame(tab)
@@ -1295,7 +1296,7 @@ class App(tk.Tk):
         if hasattr(self, "b_reintentar"):
             self.b_reintentar.pack_forget()
         self.pintar_chat()
-        self.bar.configure(text="  Conversacion borrada.")
+        self.bar.configure(text="  " + idioma.t("msg.conversacion_borrada"))
         self.after(4000, self.actualizar_resumen)
 
     # ---------------- casos adjuntos del asistente (tkinter)
@@ -1315,7 +1316,7 @@ class App(tk.Tk):
         if not n:
             self.fila_adjuntos.pack_forget()
             if hasattr(self, "b_adj"):
-                self.b_adj.config(text="Adjuntar casos")
+                self.b_adj.config(text=idioma.t("btn.adjuntar_casos"))
             return
         try:
             antes = self.lbl_proceso.pack_info()
@@ -1331,7 +1332,7 @@ class App(tk.Tk):
                                         after=self.chat)
             except tk.TclError:
                 self.fila_adjuntos.pack(fill="x", padx=8, pady=(2, 0))
-        tk.Label(self.fila_adjuntos, text="Adjuntos (%d):" % n, bg=BG,
+        tk.Label(self.fila_adjuntos, text=idioma.t("label.adjuntos") % n, bg=BG,
                  fg=SEC, font=("Segoe UI", 9, "bold")).pack(side="left")
         for i, fila in enumerate(self._adjuntos):
             chip = tk.Label(self.fila_adjuntos,
@@ -1342,7 +1343,7 @@ class App(tk.Tk):
             chip.bind("<Button-1>",
                       lambda e, k=i: self._quitar_adjunto(k))
         if hasattr(self, "b_adj"):
-            self.b_adj.config(text="Adjuntar casos (%d)" % n)
+            self.b_adj.config(text=idioma.t("btn.adjuntar_casos_con") % n)
 
     def _quitar_adjunto(self, i):
         filas = [f for j, f in enumerate(getattr(self, "_adjuntos", []))
