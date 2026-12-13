@@ -1,8 +1,8 @@
-; BDRepairUSB - Inno Setup 6
-#define MyAppName "BDRepairUSB"
-#define MyAppVersion "1.2"
+; BDSolutionsUSB - Inno Setup 6
+#define MyAppName "BDSolutionsUSB"
+#define MyAppVersion "2.0"
 #define MyAppPublisher "Yasoft Soluciones Seguras"
-#define MyAppExeName "BDRepairUSB.exe"
+#define MyAppExeName "BDSolutionsUSB.exe"
 
 [Setup]
 AppId={{A1B2C3D4-E5F6-7890-ABCD-1234567890AB}}
@@ -15,7 +15,7 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 AllowNoIcons=yes
 OutputDir=installer_output
-OutputBaseFilename=BDRepairUSB_Setup_{#MyAppVersion}
+OutputBaseFilename=BDSolutionsUSB_Setup_{#MyAppVersion}
 SetupIconFile=BDRepairUSB.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma
@@ -42,7 +42,7 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
-Type: files; Name: "{localappdata}\BDRepairUSB\datos.bin.bak.*"
+Type: files; Name: "{localappdata}\BDSolutionsUSB\datos.bin.bak.*"
 
 [Code]
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -50,8 +50,8 @@ var
   DataDir, OldDataBin, NewDataBin: string;
 begin
   if CurStep = ssInstall then begin
-    // Crear carpeta de datos del usuario (%LOCALAPPDATA%\BDRepairUSB)
-    DataDir := ExpandConstant('{localappdata}') + '\BDRepairUSB';
+    // Crear carpeta de datos del usuario (%LOCALAPPDATA%\BDSolutionsUSB)
+    DataDir := ExpandConstant('{localappdata}') + '\BDSolutionsUSB';
     if not DirExists(DataDir) then
       CreateDir(DataDir);
 

@@ -21,9 +21,10 @@ import traceback
 SOLO_LECTURA = False
 
 # ------------------------------------------------------- Marca del producto
+APP_NAME = "BDSolutionsUSB"
 MARCA = "Yasoft Soluciones Seguras"
 MARCA_LARGA = "Desarrollado por " + MARCA
-APP_VERSION = "1.2"
+APP_VERSION = "2.0"
 
 
 def _dir_origen():
@@ -48,7 +49,7 @@ def dir_datos_usuario():
     pierdan al recompilar.
     """
     base = os.environ.get("LOCALAPPDATA") or _dir_origen()
-    carpeta = os.path.join(base, "BDRepairUSB")
+    carpeta = os.path.join(base, "BDSolutionsUSB")
     try:
         os.makedirs(carpeta, exist_ok=True)
     except OSError:
@@ -59,7 +60,7 @@ def dir_datos_usuario():
 BASE_DIR = _dir_origen()
 DB_PATH = os.path.join(BASE_DIR, "dbusb.db")
 LOG_PATH = os.path.join(_dir_programa() if _es_congelado() else _dir_origen(),
-                        "BDRepairUSB.log")
+                        "BDSolutionsUSB.log")
 
 
 def preparar_bd():

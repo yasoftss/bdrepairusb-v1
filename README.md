@@ -1,7 +1,9 @@
-# BDRepairUSB
+# BDSolutionsUSB
 
-**BDRepairUSB** — App de escritorio para diagnóstico y reparación de memorias USB y microSD con protección contra escritura.
+**BDSolutionsUSB** — App de escritorio para diagnóstico y reparación de memorias USB y microSD con protección contra escritura.
 Desarrollado por **Yasoft Soluciones Seguras**.
+
+Versión **2.0** — Cambio de marca (BDRepairUSB → BDSolutionsUSB).
 
 ## ¿Qué hace?
 
@@ -36,8 +38,8 @@ python app_tk.py
 
 En la carpeta `dist/` encontrarás:
 
-- `BDRepairUSB.exe` — ejecutable autónomo (PyInstaller, versión portable)
-- `BDRepairUSB.zip` — paquete para distribución
+- `BDSolutionsUSB.exe` — ejecutable autónomo (PyInstaller, versión portable)
+- `BDSolutionsUSB.zip` — paquete para distribución
 - `datos.bin` — base de datos cifrada (se regenera automáticamente si falta)
 
 ### Instalación con el instalador (Inno Setup)
@@ -48,17 +50,17 @@ El instalador se genera compilando `installer.iss` con Inno Setup Compiler (`isc
 iscc installer.iss
 ```
 
-Esto crea `installer_output\BDRepairUSB_Setup_1.0.exe`. El instalador:
+Esto crea `installer_output\BDSolutionsUSB_Setup_2.0.exe`. El instalador:
 
-- Instala en `%LOCALAPPDATA%\Programs\BDRepairUSB` (no requiere permisos de administrador)
-- Crea carpeta de datos en `%LOCALAPPDATA%\BDRepairUSB\`
+- Instala en `%LOCALAPPDATA%\Programs\BDSolutionsUSB` (no requiere permisos de administrador)
+- Crea carpeta de datos en `%LOCALAPPDATA%\BDSolutionsUSB\`
 - Migrará automáticamente `datos.bin` viejo si existe junto al `.exe`
 - Crea acceso directo en el menú Inicio (y opcionalmente en el escritorio)
 - El desinstalador elimina los respaldos `.bak` antiguos
 
 ### Ejecutable portable (sin instalación)
 
-Si no instalas Inno Setup, puedes usar directamente `dist\BDRepairUSB.exe` como aplicación portable: copia la carpeta `dist/` completa a cualquier ubicación y ejecuta el `.exe`. La base de datos cifrada se guardará en `%LOCALAPPDATA%\BDRepairUSB\datos.bin`.
+Si no instalas Inno Setup, puedes usar directamente `dist\BDSolutionsUSB.exe` como aplicación portable: copia la carpeta `dist/` completa a cualquier ubicación y ejecuta el `.exe`. La base de datos cifrada se guardará en `%LOCALAPPDATA%\BDSolutionsUSB\datos.bin`.
 
 ### Dependencia opcional para exportación a Excel
 
@@ -97,7 +99,7 @@ La consulta de la base de datos es **gratuita**. Las siguientes funciones requie
 
 1. Realiza una transferencia de **500 CUP** a la tarjeta **9238-1299-7843-7335**
 2. Confirma el pago al celular **52980404** con tu nombre, carnet y fecha
-3. Recibirás un archivo de licencia (texto que empieza por `BDRepairUSB-1-`)
+3. Recibirás un archivo de licencia (texto que empieza por `BDSolutionsUSB-2-`)
 4. En la aplicación, ve a **Sistema → Licencia...**, pega la licencia o selecciona el fichero `.lic` y guárdala
 
 La licencia se emite por 30, 90 o 365 días y queda ligada a tu equipo.
@@ -105,7 +107,7 @@ La licencia se emite por 30, 90 o 365 días y queda ligada a tu equipo.
 ## Estructura del proyecto
 
 ```
-BDRepairUSB/
+BDSolutionsUSB/
 ├── app.py              # App principal (PyQt5)
 ├── app_tk.py           # App alternativa (tkinter)
 ├── nucleo.py           # Lógica de datos compartida (DB, tips, familias)
@@ -117,10 +119,9 @@ BDRepairUSB/
 ├── dbusb.db            # Base de datos de desarrollo (500 casos)
 ├── dbusb.py            # Script de consola original (referencia)
 ├── generar_licencia.py # Generador interno de licencias (no se reparte)
-├── BDRepairUSB.spec    # Especificación de PyInstaller
+├── BDSolutionsUSB.spec    # Especificación de PyInstaller
 ├── requirements.txt    # Dependencias de Python
-├── dist/               # Build empaquetado (.exe, .zip, datos.bin)
-├── iconos/             # Iconos de la aplicación
+├── dist/               # Build empaquetado (.exe, .zip, datos.bin)├── iconos/             # Iconos de la aplicación
 └── _devtest/           # Tests de desarrollo (14 suites)
 ```
 

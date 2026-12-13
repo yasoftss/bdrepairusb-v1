@@ -76,9 +76,8 @@ def icono(nombre, tam=48):
 
 # ------------------------------------------------- Respaldo de datos.bin
 _AVISO_RESPALDO = (
-    "Antes de hacer cualquier cambio en la base de datos, guarda una copia "
-    "de seguridad del archivo cifrado 'datos.bin'.\n\n"
-    "Si algo sale mal, podrás restaurar esa copia."
+    idioma.t("msg.respaldo_obligatorio")
+    + "\n\nSi algo sale mal, podrás restaurar esa copia."
 )
 
 
@@ -113,8 +112,8 @@ def respaldar_datos_bin(parent=None, forzar=False):
     if parent is not None:
         resp = QMessageBox.question(
             parent,
-            "Respaldar base de datos antes de cambiar",
-            aviso + "\n\n¿Crear la copia y continuar?",
+            idioma.t("msg.respaldo_titulo"),
+            aviso + "\n\n" + idioma.t("msg.respaldo_pregunta"),
             QMessageBox.Yes | QMessageBox.No,
             QMessageBox.Yes,
         )
@@ -127,10 +126,8 @@ def respaldar_datos_bin(parent=None, forzar=False):
         if parent is not None:
             QMessageBox.critical(
                 parent,
-                "No se pudo hacer el respaldo",
-                "No se pudo copiar la base de datos cifrada.\n\n"
-                "Origen: %s\nDestino: %s\nError: %s\n\n"
-                "Copia manualmente datos.bin antes de continuar."
+                idioma.t("msg.error_titulo"),
+                idioma.t("msg.respaldo_error")
                 % (origen, destino, exc),
             )
         return False
@@ -159,13 +156,13 @@ class AyudaDialog(QDialog):
     def __init__(self, tema, lic=None, parent=None, inicial=False):
         super().__init__(parent)
         self.inicial = inicial
-        self.setWindowTitle("Primeros pasos" if inicial
-                            else "Ayuda de BDRepairUSB")
+        self.setWindowTitle(idioma.t("bienvenida.titulo") if inicial
+                            else idioma.t("menu.ayuda"))
         self.resize(840, 680)
         self.setMinimumSize(560, 420)
         lay = QVBoxLayout(self)
-        cab = QLabel("Primeros pasos" if inicial
-                     else "Como funciona esta aplicacion")
+        cab = QLabel(idioma.t("bienvenida.titulo") if inicial
+                     else idioma.t("ayuda.titulo"))
         cab.setStyleSheet("font-size:16px; font-weight:bold;")
         lay.addWidget(cab)
 
@@ -180,10 +177,10 @@ class AyudaDialog(QDialog):
 
         bot = QDialogButtonBox()
         if inicial:
-            b_ayuda = bot.addButton("Ver la ayuda completa",
+            b_ayuda = bot.addButton(idioma.t("btn.ayuda_completa"),
                                     QDialogButtonBox.AcceptRole)
             b_ayuda.clicked.connect(self.accept)
-        b_cerrar = bot.addButton("Cerrar", QDialogButtonBox.RejectRole)
+        b_cerrar = bot.addButton(idioma.t("btn.cerrar"), QDialogButtonBox.RejectRole)
         b_cerrar.clicked.connect(self.reject)
         lay.addWidget(bot)
 
@@ -205,11 +202,11 @@ class ActualizacionesDialog(QDialog):
         self.nuevas = list(nuevas or [])
         self._al_aplicar = al_aplicar
         self._nuevas_casillas = []
-        self.setWindowTitle("Actualizaciones de herramientas")
+        self.setWindowTitle(idioma.t("menu.actualizaciones"))
         self.resize(900, 620)
         self.setMinimumSize(560, 400)
         lay = QVBoxLayout(self)
-        cab = QLabel("Comprobacion de versiones")
+        cab = QLabel(idioma.t("menu.actualizaciones"))
         cab.setStyleSheet("font-size:16px; font-weight:bold;")
         lay.addWidget(cab)
 
@@ -225,19 +222,17 @@ class ActualizacionesDialog(QDialog):
         # --- herramientas detectadas que no estan en la base
         self._casillas_nuevas = []
         if nuevas:
-            grupo = QGroupBox("Herramientas nuevas detectadas (%d)"
+            grupo = QGroupBox(idioma.t("msg.herramientas_nuevas")
                               % len(nuevas))
             gv = QVBoxLayout(grupo)
-            nota = QLabel("Marcadas por defecto. Son los nombres y versiones "
-                          "que aparecen en la web; el sistema operativo queda "
-                          "por confirmar.")
+            nota = QLabel(idioma.t("msg.herramientas_nuevas_nota"))
             nota.setWordWrap(True)
             nota.setStyleSheet("color:%s;" % tema.get("muted", "#64748b"))
             gv.addWidget(nota)
             self._nuevas_casillas = []
             for c in nuevas[:40]:
                 chk = QCheckBox("%s  %s   ·   %s"
-                                % (c["nombre"], c["version"],
+                                % (idioma.t(c["nombre"]), c["version"],
                                    c["fuente"]))
                 chk.setChecked(True)
                 gv.addWidget(chk)
@@ -245,44 +240,42 @@ class ActualizacionesDialog(QDialog):
             lay.addWidget(grupo)
 
         bot = QDialogButtonBox()
-        b_altas = bot.addButton("  Agregar seleccionadas",
+        b_altas = bot.addButton("  " + idioma.t("btn.actualizar_seleccionadas"),
                                 QDialogButtonBox.ActionRole)
         b_altas.clicked.connect(self._agregar_nuevas)
         b_altas.setEnabled(bool(nuevas) and db is not None)
-        b_ap = bot.addButton("  Aplicar versiones",
+        b_ap = bot.addButton("  " + idioma.t("btn.aplicar_versiones"),
                              QDialogButtonBox.ActionRole)
         b_ap.clicked.connect(self._aplicar)
         if db is None:
             b_ap.setEnabled(False)
-        b_re = bot.addButton("  Reintentar", QDialogButtonBox.AcceptRole)
+        b_re = bot.addButton("  " + idioma.t("btn.reintentar"), QDialogButtonBox.AcceptRole)
         b_re.clicked.connect(self.accept)
-        b_cache = bot.addButton("Limpiar cache web",
+        b_cache = bot.addButton(idioma.t("btn.limpiar_cache"),
                                 QDialogButtonBox.DestructiveRole)
         b_cache.clicked.connect(self._limpiar_cache)
-        b_cerrar = bot.addButton("Cerrar", QDialogButtonBox.RejectRole)
+        b_cerrar = bot.addButton(idioma.t("btn.cerrar"), QDialogButtonBox.RejectRole)
         b_cerrar.clicked.connect(self.reject)
         lay.addWidget(bot)
 
     def _limpiar_cache(self):
         n = fuentes.limpiar_cache()
-        self.setWindowTitle("Actualizaciones de herramientas  "
-                            "(cache borrada: %d paginas)" % n)
+        self.setWindowTitle(idioma.t("msg.cache_borrada") % n)
 
     def _aplicar(self):
         """Vista previa, confirmacion y guardado de las versiones nuevas."""
         cambios = fuentes.cambios_pendientes(self.resultados)
         if not cambios:
             QMessageBox.information(
-                self, "Aplicar versiones",
-                "No hay versiones nuevas que aplicar: todo esta "
-                "actualizado o por verificar.")
+                self, idioma.t("btn.aplicar_versiones"),
+                idioma.t("msg.sin_versiones_nuevas"))
             return
         lista = "\n".join("• %s: %s → %s" % (
             c["nombre"], c["vieja"] or "?", c["nueva"]) for c in cambios)
         if QMessageBox.question(
-                self, "Aplicar versiones",
-                "Se actualizaran %d herramientas:\n\n%s\n\n¿Aplicar "
-                "los cambios?" % (len(cambios), lista),
+                self, idioma.t("btn.aplicar_versiones"),
+                idioma.t("msg.aplicar_versiones_pregunta")
+                % (len(cambios), lista),
                 QMessageBox.Yes | QMessageBox.No,
                 QMessageBox.No) != QMessageBox.Yes:
             return
@@ -290,9 +283,8 @@ class ActualizacionesDialog(QDialog):
             return
         aplicados = fuentes.aplicar_actualizaciones(self.db, self.resultados)
         QMessageBox.information(
-            self, "Aplicar versiones",
-            "%d de %d herramientas actualizadas en la tabla.\n\n"
-            "Se vuelve a comprobar para mostrar el resultado."
+            self, idioma.t("btn.aplicar_versiones"),
+            idioma.t("msg.versiones_actualizadas")
             % (len(aplicados), len(cambios)))
         # Accepted = el llamante repite la comprobacion (usa la cache web)
         self.accept()
@@ -302,15 +294,15 @@ class ActualizacionesDialog(QDialog):
         elegidas = [c for chk, c in self._nuevas_casillas if chk.isChecked()]
         if not elegidas:
             QMessageBox.information(
-                self, "Herramientas nuevas",
-                "Marca primero las herramientas que quieras agregar.")
+                self, idioma.t("msg.herramientas_nuevas_titulo"),
+                idioma.t("msg.seleccionar_herramientas"))
             return
         lista = "\n".join("• %s  %s   (%s)"
                           % (c["nombre"], c["version"], c["categoria"])
                           for c in elegidas)
         if QMessageBox.question(
-                self, "Herramientas nuevas",
-                "Se agregaran %d herramientas:\n\n%s\n\n¿Continuar?"
+                self, idioma.t("msg.herramientas_nuevas_titulo"),
+                idioma.t("msg.agregar_herramientas_pregunta")
                 % (len(elegidas), lista),
                 QMessageBox.Yes | QMessageBox.No,
                 QMessageBox.Yes) != QMessageBox.Yes:
@@ -324,8 +316,8 @@ class ActualizacionesDialog(QDialog):
             except Exception:
                 pass
         QMessageBox.information(
-            self, "Herramientas nuevas",
-            "%d herramientas agregadas a la tabla Herramientas."
+            self, idioma.t("msg.herramientas_nuevas_titulo"),
+            idioma.t("msg.herramientas_agregadas")
             % len(agregadas))
 
 
@@ -342,19 +334,17 @@ class AsistenteDialog(QDialog):
         self._col_sec = t["sec"]
         self._col_mal = "#92400e" if self._tema != "oscuro" else "#fcd34d"
         self._col_bien = "#15803d" if self._tema != "oscuro" else "#4ade80"
-        self.setWindowTitle("Configurar asistente con IA")
+        self.setWindowTitle(idioma.t("btn.configurar_asistente"))
         self.resize(640, 480)
         lay = QVBoxLayout(self)
         lay.setSpacing(9)
 
-        cab = QLabel("Asistente con inteligencia artificial")
+        cab = QLabel(idioma.t("btn.configurar_asistente"))
         cab.setStyleSheet("font-size:15px; font-weight:bold;")
         lay.addWidget(cab)
 
-        nota = QLabel(
-            "La clave es tuya (BYOK): se guarda SOLO en este equipo, en "
-            "%s, y viaja unicamente al proveedor que elijas. Esta "
-            "aplicacion no trae ninguna clave incluida." % asistente.ruta_config())
+        nota = QLabel(idioma.t("msg.byok_nota")
+                      % asistente.ruta_config())
         nota.setWordWrap(True)
         nota.setStyleSheet("color:%s;" % self._col_sec)
         lay.addWidget(nota)
@@ -368,14 +358,12 @@ class AsistenteDialog(QDialog):
         for clave in asistente.ORDEN_PROVEEDORES:
             self.cb_prov.addItem(asistente.PROVEEDORES[clave]["etiqueta"], clave)
         self.cb_prov.currentIndexChanged.connect(self._cambio_proveedor)
-        form.addRow("Proveedor:", self.cb_prov)
+        form.addRow(idioma.t("label.proveedor") + ":", self.cb_prov)
 
         self.txt_url = QLineEdit()
         self.txt_url.setPlaceholderText(
-            "ej.: http://localhost:1345/v1 (LM Studio)"
-            " o https://... (personalizado)")
-        self.txt_url.textChanged.connect(lambda _t: self._pintar_url())
-        form.addRow("URL base:", self.txt_url)
+            idioma.t("placeholder.url_ejemplo"))
+        form.addRow(idioma.t("label.url_base") + ":", self.txt_url)
 
         self.lbl_url = QLabel()
         self.lbl_url.setWordWrap(True)
@@ -385,19 +373,18 @@ class AsistenteDialog(QDialog):
         self.txt_modelo = QComboBox()
         self.txt_modelo.setEditable(True)
         self.txt_modelo.setMinimumWidth(320)
-        form.addRow("Modelo:", self.txt_modelo)
+        form.addRow(idioma.t("label.modelo") + ":", self.txt_modelo)
 
         fila_modelo = QHBoxLayout()
-        b_modelos = QPushButton("  Buscar modelos")
+        b_modelos = QPushButton("  " + idioma.t("btn.buscar_modelos"))
         b_modelos.setIcon(icono("buscar", 24))
         b_modelos.clicked.connect(self.buscar_modelos)
         fila_modelo.addWidget(b_modelos)
-        b_probar = QPushButton("  Probar conexión")
+        b_probar = QPushButton("  " + idioma.t("btn.probar_conexion"))
         b_probar.setIcon(icono("flash", 24))
         b_probar.clicked.connect(self.probar_conexion)
         fila_modelo.addWidget(b_probar)
-        self.lbl_aviso = QLabel("Pulsa «Buscar modelos» con tu clave para "
-                                "ver la lista real de tu proveedor.")
+        self.lbl_aviso = QLabel(idioma.t("msg.lbl_aviso_modelos"))
         self.lbl_aviso.setWordWrap(True)
         self.lbl_aviso.setStyleSheet("color:%s;" % self._col_sec)
         fila_modelo.addWidget(self.lbl_aviso, 1)
@@ -405,15 +392,13 @@ class AsistenteDialog(QDialog):
 
         self.txt_clave = QLineEdit()
         self.txt_clave.setEchoMode(QLineEdit.Password)
-        self.txt_clave.setPlaceholderText("pega aqui tu clave de API")
-        form.addRow("Clave de API:", self.txt_clave)
+        self.txt_clave.setPlaceholderText(idioma.t("placeholder.clave_api"))
+        form.addRow(idioma.t("label.clave_api") + ":", self.txt_clave)
 
         self.txt_clave.editingFinished.connect(self._auto_lista)
         lay.addLayout(form)
 
-        ayuda = QLabel("Sin clave ni modelo no hay chat; con la licencia de "
-                       "500 CUP activada se desbloquea la funcion «Asistente "
-                       "con inteligencia artificial».")
+        ayuda = QLabel(idioma.t("msg.sin_clave"))
         ayuda.setWordWrap(True)
         ayuda.setStyleSheet("color:%s;" % self._col_sec)
         lay.addWidget(ayuda)
@@ -461,8 +446,8 @@ class AsistenteDialog(QDialog):
             self.txt_url.clear()
         self.txt_clave.setEnabled(True)
         self.txt_clave.setPlaceholderText(
-            "opcional: solo si tu servidor exige clave"
-            if proveedor == "lmstudio" else "pega aqui tu clave de API")
+            idioma.t("placeholder.clave_api_opcional")
+            if proveedor == "lmstudio" else idioma.t("placeholder.clave_api"))
         self.lbl_aviso.setText(datos.get("ayuda", ""))
         self._pintar_url()
         if _i is not None and not getattr(self, "_iniciando", False):
@@ -485,8 +470,9 @@ class AsistenteDialog(QDialog):
                 nota = (" (tu dirección se corrigió sola a %s: el final "
                         "lo añade la app)" % sana)
         if base:
-            extra = ("  (URL oficial; sin internet aqui no se puede "
-                     "verificar: si falla usa «Personalizado (URL propia)».)"
+            extra = ("  (" + idioma.t("msg.url_oficial")
+                     + "; " + idioma.t("msg.sin_internet")
+                     + " «" + idioma.t("label.personalizado") + "».)"
                      if cfg["proveedor"] in ("openrouter", "deepseek", "groq")
                      else "")
             if asistente._tipo(cfg) == "gemini":
@@ -494,10 +480,9 @@ class AsistenteDialog(QDialog):
             else:
                 rutas = ("modelos en %smodels · chat en %schat/completions"
                          % (base, base))
-            self.lbl_url.setText("Destino: %s%s%s" % (rutas, extra, nota))
+            self.lbl_url.setText(idioma.t("msg.destino") + ": %s%s%s" % (rutas, extra, nota))
         else:
-            self.lbl_url.setText(
-                "Destino: escribe la URL base de tu proveedor.")
+            self.lbl_url.setText(idioma.t("msg.escribe_url_base"))
 
     def data(self):
         prov = self.cb_prov.currentData() or "gemini"
@@ -519,7 +504,7 @@ class AsistenteDialog(QDialog):
             return False
         except Exception as exc:
             self.lbl_aviso.setStyleSheet("color:%s;" % self._col_mal)
-            self.lbl_aviso.setText("No se pudo consultar: %s" % exc)
+            self.lbl_aviso.setText(idioma.t("msg.no_se_pudo_consultar") % exc)
             return False
         finally:
             QApplication.restoreOverrideCursor()
@@ -528,7 +513,7 @@ class AsistenteDialog(QDialog):
         except asistente.ErrorAsistente:
             base = ""
         self.lbl_aviso.setStyleSheet("color:%s;" % self._col_bien)
-        self.lbl_aviso.setText("%d modelos disponibles%s." % (
+        self.lbl_aviso.setText(idioma.t("msg.modelos_disponibles") % (
             len(modelos), (" en " + base) if base else ""))
         actual = self.txt_modelo.currentText().strip()
         self.txt_modelo.clear()
@@ -551,7 +536,7 @@ class AsistenteDialog(QDialog):
             return False
         except Exception as exc:
             self.lbl_aviso.setStyleSheet("color:%s;" % self._col_mal)
-            self.lbl_aviso.setText("No se pudo contactar: %s" % exc)
+            self.lbl_aviso.setText(idioma.t("msg.no_se_pudo_contactar") % exc)
             return False
         finally:
             QApplication.restoreOverrideCursor()
@@ -560,26 +545,24 @@ class AsistenteDialog(QDialog):
         except asistente.ErrorAsistente:
             base = ""
         self.lbl_aviso.setStyleSheet("color:%s;" % self._col_bien)
-        self.lbl_aviso.setText("Servidor activo%s: %d modelos "
-                               "disponibles." % (
-                                   (" en " + base) if base else "",
-                                   len(modelos)))
+        self.lbl_aviso.setText(idioma.t("msg.servidor_activo") % (
+            (" en " + base) if base else "",
+            len(modelos)))
         return True
 
     def _guardar(self):
         cfg = self.data()
         if asistente.requiere_clave(cfg) and not cfg["clave"]:
             self.lbl_aviso.setStyleSheet("color:%s;" % self._col_mal)
-            self.lbl_aviso.setText("Falta la clave de API.")
+            self.lbl_aviso.setText(idioma.t("msg.falta_clave_api"))
             return
         if not cfg["modelo"]:
             self.lbl_aviso.setStyleSheet("color:%s;" % self._col_mal)
-            self.lbl_aviso.setText(
-                "Falta el modelo: busca los modelos y elige uno.")
+            self.lbl_aviso.setText(idioma.t("msg.falta_modelo"))
             return
         if cfg["proveedor"] == "personalizado" and not cfg["url"]:
             self.lbl_aviso.setStyleSheet("color:%s;" % self._col_mal)
-            self.lbl_aviso.setText("Falta la URL del proveedor personalizado.")
+            self.lbl_aviso.setText(idioma.t("msg.falta_url_personalizado"))
             return
         asistente.guardar_config(cfg)
         self.accept()
@@ -589,22 +572,22 @@ class AsistenteDialog(QDialog):
 
 class AddDialog(QDialog):
     CAMPOS = [
-        ("marca", "Marca comercial *", "SanDisk"),
-        ("capacidad", "Capacidad", "32 GB"),
-        ("controlador", "Controlador *", "Phison"),
-        ("controller_number", "Controller number", "PS2251-07"),
-        ("flash_id_code", "Flash ID code", "45DE9493"),
-        ("flash_ide_name", "Flash IDE name", "SanDisk SDTNRGAMA-008G"),
-        ("herramienta", "Herramienta *", "Phison MPALL"),
-        ("observaciones", "Observaciones / tip", ""),
+        ("marca", idioma.t("label.marca_comercial"), "SanDisk"),
+        ("capacidad", idioma.t("label.capacidad"), "32 GB"),
+        ("controlador", idioma.t("label.controlador"), "Phison"),
+        ("controller_number", idioma.t("label.controller_number"), "PS2251-07"),
+        ("flash_id_code", idioma.t("label.flash_id_code"), "45DE9493"),
+        ("flash_ide_name", idioma.t("label.flash_ide_name"), "SanDisk SDTNRGAMA-008G"),
+        ("herramienta", idioma.t("label.herramienta"), "Phison MPALL"),
+        ("observaciones", idioma.t("label.observaciones"), ""),
     ]
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Nuevo caso")
+        self.setWindowTitle(idioma.t("btn.nuevo_caso"))
         self.setMinimumWidth(500)
         lay = QVBoxLayout(self)
-        titulo = QLabel("Nueva solucion de reparacion")
+        titulo = QLabel(idioma.t("msg.nueva_solucion"))
         titulo.setStyleSheet("font-size:16px; font-weight:bold;")
         lay.addWidget(titulo)
         form = QFormLayout()
@@ -615,32 +598,26 @@ class AddDialog(QDialog):
             self.ed[key] = w
             form.addRow(label, w)
         self.cb_estado = QComboBox()
-        self.cb_estado.addItems(["Reparado", "En proceso", "No reparado"])
+        self.cb_estado.addItems([idioma.t("estado.reparado"), idioma.t("estado.en_proceso"), idioma.t("estado.no_reparado")])
         self.cb_estado.setCurrentText("En proceso")
-        form.addRow("Estado", self.cb_estado)
+        form.addRow(idioma.t("label.estado"), self.cb_estado)
         lay.addLayout(form)
 
         fila_usb = QHBoxLayout()
-        self.btn_usb = QPushButton(icono("flash", 18), " Detectar USB")
-        self.btn_usb.setToolTip(
-            "Detecta la memoria y rellena solo los campos vacios: marca, "
-            "capacidad, controlador, part-number y herramienta sugerida. "
-            "El Flash ID se lee con ChipGenius.")
+        self.btn_usb = QPushButton(icono("flash", 18), "  " + idioma.t("btn.detectar_usb"))
+        self.btn_usb.setToolTip(idioma.t("tooltip.detectar_usb"))
         self.btn_usb.clicked.connect(self._detectar_usb)
         fila_usb.addWidget(self.btn_usb)
         fila_usb.addStretch(1)
         lay.addLayout(fila_usb)
-        self.lbl_usb = QLabel(
-            "Conecta la memoria y pulsa Detectar USB. Rellena solo los "
-            "campos vacios con lo que Windows expone; el Flash ID se lee "
-            "con ChipGenius.")
+        self.lbl_usb = QLabel(idioma.t("msg.conecta_memoria"))
         self.lbl_usb.setWordWrap(True)
         self.lbl_usb.setStyleSheet("color:%s;" % color_pista())
         lay.addWidget(self.lbl_usb)
 
         btns = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        btns.button(QDialogButtonBox.Ok).setText("Guardar")
-        btns.button(QDialogButtonBox.Cancel).setText("Cancelar")
+        btns.button(QDialogButtonBox.Ok).setText(idioma.t("btn.guardar"))
+        btns.button(QDialogButtonBox.Cancel).setText(idioma.t("btn.cancelar"))
         btns.accepted.connect(self.accept)
         btns.rejected.connect(self.reject)
         lay.addWidget(btns)
@@ -663,8 +640,8 @@ class AddDialog(QDialog):
             return detecciones[0]
         opciones = [detector_usb.describir(u) for u in detecciones]
         elegido, ok = QInputDialog.getItem(
-            self, "Elegir memoria",
-            "Hay varias memorias conectadas:", opciones, 0, False)
+            self, idioma.t("msg.elegir_memoria"),
+            idioma.t("msg.varias_memorias"), opciones, 0, False)
         if not ok or elegido not in opciones:
             return None
         return detecciones[opciones.index(elegido)]
@@ -682,9 +659,9 @@ class AddDialog(QDialog):
                 puestos.append(clave)
         texto = detector_usb.mensaje_detectada(usb)
         if not puestos:
-            texto += " Los campos ya tenian datos: no se cambio nada."
+            texto += "  " + idioma.t("msg.campos_ya_tenian_datos")
         elif len(puestos) < len(datos):
-            texto += " Solo se rellenaron los campos vacios."
+            texto += "  " + idioma.t("msg.solo_campos_vacios")
         self._aviso_usb(texto)
         return puestos
 
@@ -696,7 +673,7 @@ class AddDialog(QDialog):
                 "No se pudieron leer las unidades: %s" % exc, error=True)
         if not detecciones:
             return self._aviso_usb(
-                "No se detectó ninguna memoria USB extraíble.", error=True)
+                idioma.t("msg.no_memoria_usb"), error=True)
         usb = self._elegir_usb(detecciones)
         if usb is None:
             return []
@@ -711,18 +688,17 @@ class EditDialog(QDialog):
     def __init__(self, row, parent=None):
         super().__init__(parent)
         self.row = row
-        self.setWindowTitle("Editar caso #%s" % (row.get("id") or ""))
+        self.setWindowTitle(idioma.t("msg.editar_caso") % (row.get("id") or ""))
         self.setMinimumWidth(620)
         lay = QVBoxLayout(self)
-        titulo = QLabel("Caso %s  \u2022  %s %s" % (
+        titulo = QLabel(idioma.t("msg.caso_numero") % (
             row.get("id"), row.get("marca"), row.get("capacidad") or ""))
         titulo.setStyleSheet("font-size:15px; font-weight:bold;")
         lay.addWidget(titulo)
-        resumen = QLabel(
-            "Controlador: %s / %s\nFlash ID: %s  \u2022  %s\nHerramienta: %s"
-            % (row.get("controlador"), row.get("controller_number") or "-",
-               row.get("flash_id_code") or "-", row.get("flash_ide_name") or "-",
-               row.get("herramienta")))
+        resumen = QLabel(idioma.t("msg.resumen_caso") % (
+            row.get("controlador"), row.get("controller_number") or "-",
+            row.get("flash_id_code") or "-", row.get("flash_ide_name") or "-",
+            row.get("herramienta")))
         resumen.setStyleSheet("color:%s;" % color_pista())
         resumen.setWordWrap(True)
         lay.addWidget(resumen)
@@ -732,23 +708,21 @@ class EditDialog(QDialog):
         self.cb_estado.addItems(list(ESTADOS))
         actual = row.get("estado")
         self.cb_estado.setCurrentText(actual if actual in ESTADOS else ESTADOS[0])
-        form.addRow("Estado", self.cb_estado)
+        form.addRow(idioma.t("label.estado"), self.cb_estado)
         self.ed_fecha = QLineEdit(row.get("fecha_agregado") or "")
-        self.ed_fecha.setPlaceholderText("dd/mm/aaaa")
-        form.addRow("Fecha agregado", self.ed_fecha)
+        self.ed_fecha.setPlaceholderText(idioma.t("placeholder.fecha"))
+        form.addRow(idioma.t("label.fecha_agregado"), self.ed_fecha)
         lay.addLayout(form)
 
-        lay.addWidget(QLabel("Observaciones / notas del tecnico"))
+        lay.addWidget(QLabel(idioma.t("label.observaciones_tecnico")))
         self.txt_obs = QPlainTextEdit()
         self.txt_obs.setPlainText(row.get("observaciones") or "")
-        self.txt_obs.setPlaceholderText(
-            "Aqui se guarda lo que se hizo en este caso. "
-            "Ahora mismo la BD lo tiene vacio en la mayoria de los registros.")
+        self.txt_obs.setPlaceholderText(idioma.t("placeholder.observaciones"))
         self.txt_obs.setMinimumHeight(140)
         lay.addWidget(self.txt_obs)
 
         btns = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        btns.button(QDialogButtonBox.Ok).setText("Guardar cambios")
+        btns.button(QDialogButtonBox.Ok).setText(idioma.t("btn.guardar_cambios"))
         btns.button(QDialogButtonBox.Cancel).setText("Cancelar")
         btns.accepted.connect(self.accept)
         btns.rejected.connect(self.reject)
@@ -775,12 +749,11 @@ class HerrDialog(QDialog):
 
     def __init__(self, parent=None, fila=None):
         super().__init__(parent)
-        self.setWindowTitle("Editar herramienta" if fila
-                            else "Agregar herramienta")
-        self.setMinimumWidth(540)
+        self.setWindowTitle(idioma.t("btn.editar_herramienta") if fila
+                            else idioma.t("btn.agregar_herramienta"))
         lay = QVBoxLayout(self)
-        titulo = QLabel("Editar herramienta" if fila
-                        else "Nueva herramienta")
+        titulo = QLabel(idioma.t("btn.editar_herramienta") if fila
+                        else idioma.t("btn.nueva_herramienta"))
         titulo.setStyleSheet("font-size:16px; font-weight:bold;")
         lay.addWidget(titulo)
         form = QFormLayout()
@@ -793,7 +766,7 @@ class HerrDialog(QDialog):
         self.cb_cat = QComboBox()
         self.cb_cat.addItem("")
         self.cb_cat.addItems(list(HERR_CATEGORIAS))
-        form.addRow("Categoria", self.cb_cat)
+        form.addRow(idioma.t("label.categoria"), self.cb_cat)
         lay.addLayout(form)
         if fila:
             for key in self.ed:
@@ -801,14 +774,13 @@ class HerrDialog(QDialog):
             cat = str(fila.get("categoria") or "")
             if cat:
                 self.cb_cat.setCurrentText(cat)
-        ayuda = QLabel("Los campos obligatorios llevan asterisco. Deja la "
-                       "web vacia si no conoces la pagina oficial.")
+        ayuda = QLabel(idioma.t("msg.campos_obligatorios"))
         ayuda.setWordWrap(True)
         ayuda.setStyleSheet("color:%s;" % color_pista())
         lay.addWidget(ayuda)
         btns = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        btns.button(QDialogButtonBox.Ok).setText("Guardar")
-        btns.button(QDialogButtonBox.Cancel).setText("Cancelar")
+        btns.button(QDialogButtonBox.Ok).setText(idioma.t("btn.guardar"))
+        btns.button(QDialogButtonBox.Cancel).setText(idioma.t("btn.cancelar"))
         btns.accepted.connect(self.accept)
         btns.rejected.connect(self.reject)
         lay.addWidget(btns)
@@ -825,15 +797,17 @@ class ClienteDialog(QDialog):
     def __init__(self, marcas, casos, fila=None, parent=None):
         super().__init__(parent)
         self.fila = fila or {}
-        self.setWindowTitle("Editar cliente" if fila else "Registrar cliente")
+        self.setWindowTitle(idioma.t("btn.editar_cliente") if fila
+                            else idioma.t("btn.registrar_cliente"))
         self.setMinimumWidth(540)
         lay = QVBoxLayout(self)
 
-        titulo = QLabel("Editar cliente" if fila else "Nuevo cliente")
+        titulo = QLabel(idioma.t("btn.editar_cliente") if fila
+                        else idioma.t("btn.nuevo_cliente"))
         titulo.setStyleSheet("font-size:16px; font-weight:bold;")
         lay.addWidget(titulo)
 
-        pista = QLabel("La marca de la memoria se toma de las registradas en la base de datos.")
+        pista = QLabel(idioma.t("msg.marca_memoria_db"))
         pista.setStyleSheet("color:%s;" % color_pista())
         pista.setWordWrap(True)
         lay.addWidget(pista)
@@ -841,11 +815,11 @@ class ClienteDialog(QDialog):
         form = QFormLayout()
         self.ed_nombre = QLineEdit(self.fila.get("nombre_apellidos") or "")
         self.ed_nombre.setPlaceholderText("Juan Perez Perez")
-        form.addRow("Nombre y apellidos *", self.ed_nombre)
+        form.addRow(idioma.t("label.nombre_apellidos"), self.ed_nombre)
 
         self.ed_carnet = QLineEdit(self.fila.get("carnet") or "")
         self.ed_carnet.setPlaceholderText("8 a 12 digitos")
-        form.addRow("Carnet de identidad *", self.ed_carnet)
+        form.addRow(idioma.t("label.carnet_identidad"), self.ed_carnet)
 
         self.cb_marca = QComboBox()
         self.cb_marca.setEditable(True)
@@ -855,24 +829,24 @@ class ClienteDialog(QDialog):
             self.cb_marca.setCurrentText(actual)
         self.cb_marca.setPlaceholderText("Marca de la memoria")
         self.cb_marca.setMinimumWidth(220)
-        form.addRow("Marca de la memoria", self.cb_marca)
+        form.addRow(idioma.t("label.marca_memoria"), self.cb_marca)
 
         self.ed_celular = QLineEdit(self.fila.get("celular") or "")
         self.ed_celular.setPlaceholderText("8 digitos (acepta +53)")
-        form.addRow("Celular", self.ed_celular)
+        form.addRow(idioma.t("label.celular"), self.ed_celular)
 
         self.cb_caso = QComboBox()
-        self.cb_caso.addItem("— Sin caso atendido —", None)
+        self.cb_caso.addItem(idioma.t("msg.sin_caso_atendido"), None)
         actual_id = self.fila.get("solucion_id")
         for cid, texto in casos:
             self.cb_caso.addItem(texto, cid)
             if actual_id is not None and cid == actual_id:
                 self.cb_caso.setCurrentIndex(self.cb_caso.count() - 1)
         self.cb_caso.setMinimumWidth(300)
-        form.addRow("Caso atendido", self.cb_caso)
+        form.addRow(idioma.t("label.caso_atendido"), self.cb_caso)
         lay.addLayout(form)
 
-        lay.addWidget(QLabel("Notas"))
+        lay.addWidget(QLabel(idioma.t("label.notas")))
         self.txt_notas = QPlainTextEdit()
         self.txt_notas.setPlainText(self.fila.get("notas") or "")
         self.txt_notas.setPlaceholderText("Detalle del servicio, fecha de entrega, importe…")
@@ -880,8 +854,8 @@ class ClienteDialog(QDialog):
         lay.addWidget(self.txt_notas)
 
         btns = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        btns.button(QDialogButtonBox.Ok).setText("Guardar")
-        btns.button(QDialogButtonBox.Cancel).setText("Cancelar")
+        btns.button(QDialogButtonBox.Ok).setText(idioma.t("btn.guardar"))
+        btns.button(QDialogButtonBox.Cancel).setText(idioma.t("btn.cancelar"))
         btns.accepted.connect(self.accept)
         btns.rejected.connect(self.reject)
         lay.addWidget(btns)
@@ -904,11 +878,11 @@ class LicenciaDialog(QDialog):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Licencia de BDRepairUSB")
+        self.setWindowTitle(idioma.t("licencia.titulo"))
         self.setMinimumWidth(680)
         lay = QVBoxLayout(self)
 
-        titulo = QLabel("Licencia de la aplicacion")
+        titulo = QLabel(idioma.t("licencia.licencia_aplicacion"))
         titulo.setStyleSheet("font-size:16px; font-weight:bold;")
         lay.addWidget(titulo)
 
@@ -923,12 +897,12 @@ class LicenciaDialog(QDialog):
         fila = QHBoxLayout()
         self.ed_clave = QLineEdit()
         self.ed_clave.setPlaceholderText(
-            "Pega aqui la clave recibida (empieza por BDRepairUSB-1-)")
+            idioma.t("placeholder.clave_licencia"))
         self.ed_clave.returnPressed.connect(self.activar)
-        b_act = QPushButton("Activar")
+        b_act = QPushButton(idioma.t("btn.activar"))
         b_act.setObjectName("success")
         b_act.clicked.connect(self.activar)
-        b_fic = QPushButton("Elegir fichero .lic")
+        b_fic = QPushButton(idioma.t("btn.elegir_fichero"))
         b_fic.clicked.connect(self.elegir_fichero)
         fila.addWidget(self.ed_clave, 1)
         fila.addWidget(b_act)
@@ -945,7 +919,7 @@ class LicenciaDialog(QDialog):
         fila2.addStretch(1)
         lay.addLayout(fila2)
 
-        lay.addWidget(QLabel("Datos de compra"))
+        lay.addWidget(QLabel(idioma.t("licencia.datos_compra")))
         self.txt_compra = QTextEdit()
         self.txt_compra.setReadOnly(True)
         self.txt_compra.setPlainText(licencia.mensaje_compra())
@@ -1006,20 +980,20 @@ class LicenciaDialog(QDialog):
     def activar(self):
         texto = self.ed_clave.text().strip()
         if not texto:
-            QMessageBox.warning(self, "Clave vacia",
-                                "Pega la clave de licencia que recibiste.")
+            QMessageBox.warning(self, idioma.t("msg.clave_vacia"),
+                                idioma.t("msg.pega_clave"))
             return
         datos, motivo = licencia.validar_texto(texto)
         if not datos:
-            QMessageBox.warning(self, "Clave no valida",
+            QMessageBox.warning(self, idioma.t("msg.clave_no_valida"),
                                 "La clave no es valida:\n%s" % motivo)
             return
         if self._guardar(texto):
             self.ed_clave.clear()
             self.recargar()
             QMessageBox.information(
-                self, "Licencia activada",
-                "Licencia activada para %s." % (datos.get("titular") or "este equipo"))
+                self, idioma.t("licencia.activada_titulo"),
+                idioma.t("licencia.activada_para") % (datos.get("titular") or "este equipo"))
 
     def elegir_fichero(self):
         ruta, _ = QFileDialog.getOpenFileName(
@@ -1031,23 +1005,23 @@ class LicenciaDialog(QDialog):
             with open(ruta, "r", encoding="utf-8") as fh:
                 texto = fh.read().strip()
         except (OSError, UnicodeDecodeError) as exc:
-            QMessageBox.critical(self, "Error al leer", str(exc))
+            QMessageBox.critical(self, idioma.t("msg.error_al_leer"), str(exc))
             return
         datos, motivo = licencia.validar_texto(texto)
         if not datos:
-            QMessageBox.warning(self, "Fichero no valido",
+            QMessageBox.warning(self, idioma.t("msg.fichero_no_valido"),
                                 "El fichero no contiene una licencia valida:\n%s" % motivo)
             return
         if self._guardar(texto):
             self.recargar()
-            QMessageBox.information(self, "Licencia activada",
-                                    "Licencia del fichero activada.")
+            QMessageBox.information(self, idioma.t("licencia.activada_titulo"),
+                                    idioma.t("msg.licencia_fichero_activada"))
 
     def copiar_huella(self):
         QApplication.clipboard().setText(licencia.huella_equipo())
         QMessageBox.information(
-            self, "Huella copiada",
-            "Huella de este equipo copiada al portapapeles.\n\n"
+            self, idioma.t("licencia.huella_copiada"),
+            idioma.t("msg.huella_copiada") + "\n\n"
             "Enviala con tu nombre y carnet al comprar la licencia:\n\n"
             "%s" % licencia.huella_equipo())
 
@@ -1717,7 +1691,7 @@ class CasosChatDialog(QDialog):
         pie.addStretch(1)
         self.botones = QDialogButtonBox(
             QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        self.botones.button(QDialogButtonBox.Ok).setText("Adjuntar")
+        self.botones.button(QDialogButtonBox.Ok).setText(idioma.t("btn.adjuntar"))
         self.botones.accepted.connect(self._aceptar)
         self.botones.rejected.connect(self.reject)
         pie.addWidget(self.botones)
@@ -1858,8 +1832,7 @@ class MainWindow(QMainWindow):
         idioma.registrar_cambiador(self._aplicar_idioma)
         self.orden_col = None
         self.orden_dir = 1
-        self.setWindowTitle("BDRepairUSB - Controladores, marcas y proteccion "
-                            "contra escritura - " + MARCA)
+        self.setWindowTitle(idioma.t("app.titulo") + " - " + MARCA)
         self.resize(1280, 800)
         self.setMinimumSize(980, 620)
         # icono de la barra de titulo (logo de Yasoft recoloreado)
@@ -2201,7 +2174,7 @@ class MainWindow(QMainWindow):
         self.b_filtros.setIcon(icono("buscar", 24))
         self.b_filtros.setIconSize(QSize(16, 16))
         self.b_filtros.setToolTip(
-            "Marca, controlador, capacidad y herramienta")
+            idioma.t("msg.filtro_descripcion"))
         self.b_filtros.toggled.connect(self._alternar_filtros)
         cab_f.addWidget(self.b_filtros)
         cab_f.addStretch(1)
@@ -2223,9 +2196,8 @@ class MainWindow(QMainWindow):
         self.cb_herr.setMinimumWidth(150)
         self.cb_part = QComboBox(); self.cb_part.setEditable(True)
         self.cb_part.setMinimumWidth(150)
-        self.cb_part.setPlaceholderText("PS2251-07")
-        self.cb_part.setToolTip("Controller Part-Number. Coincidencia parcial: "
-                                "2251 encuentra PS2251-07.")
+        self.cb_part.setPlaceholderText(idioma.t("placeholder.controlador_ejemplo"))
+        self.cb_part.setToolTip(idioma.t("msg.part_tip"))
         self.cb_flash = QComboBox(); self.cb_flash.setEditable(True)
         self.cb_flash.setMinimumWidth(150)
         self.cb_flash.setPlaceholderText("45DE9493 7657")
@@ -2268,7 +2240,8 @@ class MainWindow(QMainWindow):
         # tabla + detalle
         self.split = QSplitter(Qt.Vertical)
         self.table = QTableWidget(0, len(COLS))
-        self.table.setHorizontalHeaderLabels([c[1] for c in COLS])
+        self.table.setHorizontalHeaderLabels(
+            [idioma.t("tabla.columna." + c[0]) for c in COLS])
         head = self.table.horizontalHeader()
         head.setSectionResizeMode(QHeaderView.Interactive)
         head.setStretchLastSection(True)
@@ -2292,19 +2265,19 @@ class MainWindow(QMainWindow):
         dl.setContentsMargins(0, 4, 0, 0)
         dl.setSpacing(4)
         barra_det = QHBoxLayout()
-        et = QLabel("\U0001f4cb  Ficha del caso + tip de proteccion contra escritura")
+        et = QLabel("\U0001f4cb  " + idioma.t("msg.ficha_caso"))
         et.setStyleSheet("font-weight:bold; font-size:14px;")
         barra_det.addWidget(et)
         barra_det.addStretch(1)
         b_copy = QPushButton("\U0001f4cb  Copiar")
         b_copy.clicked.connect(self.copiar_ficha)
         barra_det.addWidget(b_copy)
-        b_adj = QPushButton("  Adjuntar al asistente")
+        b_adj = QPushButton("  " + idioma.t("asistente.adjuntar_casos"))
         b_adj.setIcon(icono("flash", 24))
-        b_adj.setToolTip("Lleva este caso al asistente IA")
+        b_adj.setToolTip(idioma.t("msg.lleva_asistente_ia"))
         b_adj.clicked.connect(self.adjuntar_al_asistente)
         barra_det.addWidget(b_adj)
-        b_tips = QPushButton("  Ver tips")
+        b_tips = QPushButton("  " + idioma.t("btn.ver_tips"))
         b_tips.setIcon(icono("tips", 24))
         b_tips.clicked.connect(
             lambda: self.tabs.setCurrentIndex(self._idx_tabs.get("tips", 4)))
@@ -2811,7 +2784,7 @@ class MainWindow(QMainWindow):
         modelo = (cfg.get("modelo") or "").strip()
         if (asistente.requiere_clave(cfg) and not cfg.get("clave")) \
                 or not modelo:
-            color, texto = "#dc2626", "sin configurar"
+            color, texto = "#dc2626", idioma.t("asistente.sin_configurar")
         else:
             color, texto = "#16a34a", "%s · %s" % (etiqueta, modelo)
         self.lbl_estado_ia.setText(
@@ -2868,7 +2841,7 @@ class MainWindow(QMainWindow):
             return
         except Exception as exc:
             self._chat.append({"rol": "error",
-                               "texto": "No se pudo consultar: %s" % exc})
+                               "texto": idioma.t("asistente.error_consulta") % exc})
             self.pintar_chat()
             return
         finally:
@@ -3028,12 +3001,12 @@ class MainWindow(QMainWindow):
         self.pintar_chat()
         seg = resp.get("segundos")
         modelo = resp.get("modelo") or ""
-        aviso = "  Listo en %s s" % seg if seg is not None else "  Listo."
+        aviso = idioma.t("msg.listo_en_segundos") % seg if seg is not None else idioma.t("msg.listo")
         if modelo:
             aviso += " \u00b7 " + modelo
         tokens = resp.get("tokens") or {}
         if tokens.get("salida"):
-            aviso += " \u00b7 %s tokens de salida" % tokens["salida"]
+            aviso += idioma.t("msg.tokens_salida") % tokens["salida"]
         self.status.showMessage(aviso, 8000)
 
     def _error_proceso_chat(self, exc):
@@ -3048,17 +3021,17 @@ class MainWindow(QMainWindow):
                 and getattr(exc, "estado", "") == "cancelado":
             self._chat.append({
                 "rol": "sistema",
-                "texto": "\u23f9 Respuesta cancelada. Puedes reintentar "
-                         "cuando quieras."})
-            self.status.showMessage("  Respuesta cancelada.", 5000)
+                "texto": idioma.t("asistente.respuesta_cancelada")
+                + " cuando quieras."})
+            self.status.showMessage("  " + idioma.t("msg.respuesta_cancelada"), 5000)
         elif isinstance(exc, asistente.ErrorAsistente):
             self._chat.append({"rol": "error",
                                "texto": asistente.resumen_error(exc)})
             self.status.showMessage("  El asistente no pudo responder.", 5000)
         else:
             self._chat.append({"rol": "error",
-                               "texto": "Fallo inesperado: %s" % exc})
-            self.status.showMessage("  Fallo inesperado.", 5000)
+                               "texto": idioma.t("asistente.error_inesperado") % exc})
+            self.status.showMessage("  " + idioma.t("msg.fallo_inesperado"), 5000)
         self.pintar_chat()
 
     def detener_chat(self):
@@ -3237,11 +3210,11 @@ class MainWindow(QMainWindow):
         grid = QGridLayout()
         grid.setSpacing(10)
         self.graficas = {}
-        specs = (("estado", "Casos por estado", 0, 0),
-                 ("controlador", "Controladores mas frecuentes", 0, 1),
-                 ("herramienta", "Efectividad por herramienta", 1, 0),
-                 ("capacidad", "Capacidades mas frecuentes", 1, 1),
-                 ("mes", "Casos por mes (ultimos 12)", 2, 0))
+        specs = (("estado", idioma.t("estadisticas.casos_por_estado"), 0, 0),
+                 ("controlador", idioma.t("estadisticas.controladores_mas_frecuentes"), 0, 1),
+                 ("herramienta", idioma.t("estadisticas.efectividad_por_herramienta"), 1, 0),
+                 ("capacidad", idioma.t("estadisticas.capacidades_frecuentes"), 1, 1),
+                 ("mes", idioma.t("estadisticas.casos_por_mes"), 2, 0))
         for key, titulo, f, c in specs:
             g = GraficaBarras(titulo, [], TEMAS[self.tema])
             if key == "herramienta":
@@ -3313,22 +3286,22 @@ class MainWindow(QMainWindow):
             pct = int(round(100.0 * s["reparado"] / total)) if total else 0
             tarjetas = getattr(self, "tarjetas", None)
             if tarjetas:
-                tarjetas["total"].set_valor(total, "Casos registrados")
+                tarjetas["total"].set_valor(total, idioma.t("tarjetas.casos_registrados"))
                 tarjetas["reparado"].set_valor(
-                    s["reparado"], "Reparados (%d%%)" % pct)
-                tarjetas["proceso"].set_valor(s["en_proceso"], "En proceso")
+                    s["reparado"], idioma.t("tarjetas.reparados") + " (%d%%)" % pct)
+                tarjetas["proceso"].set_valor(s["en_proceso"], idioma.t("tarjetas.en_proceso"))
                 tarjetas["efectividad"].set_valor(
-                    "%d%%" % pct, "Efectividad global")
+                    "%d%%" % pct, idioma.t("tarjetas.efectividad_global"))
                 tarjetas["controladores"].set_valor(
-                    s["controladores"], "Controladores")
-                tarjetas["marcas"].set_valor(s["marcas"], "Marcas")
+                    s["controladores"], idioma.t("tarjetas.controladores"))
+                tarjetas["marcas"].set_valor(s["marcas"], idioma.t("tarjetas.marcas"))
                 tarjetas["herramientas"].set_valor(
-                    s["herramientas"], "Herramientas")
+                    s["herramientas"], idioma.t("tarjetas.herramientas"))
                 try:
                     clientes = self.db.clientes_conteo()
                 except Exception:
                     clientes = 0
-                tarjetas["clientes"].set_valor(clientes, "Clientes")
+                tarjetas["clientes"].set_valor(clientes, idioma.t("tarjetas.clientes"))
             g["estado"].set_datos(self.db.por_estado())
             ctrl = self.db.familias_conteo()[:10]
             g["controlador"].set_datos(
@@ -3344,15 +3317,18 @@ class MainWindow(QMainWindow):
             g["mes"].set_datos([(m, n, "#0891b2")
                                 for m, n in self.db.por_mes()[-12:]])
         except Exception as exc:
-            QMessageBox.warning(self, "Estadisticas", str(exc))
+            QMessageBox.warning(self, idioma.t("estadisticas.titulo"), str(exc))
 
     def ordenar(self, col):
         clave = COLS[col][0]
         self.orden_dir = -1 if (self.orden_col == clave) else 1
         self.orden_col = clave
         self.pintar_tabla()
-        self.status.showMessage("  Ordenado por %s (%s)" % (
-            COLS[col][1], "ascendente" if self.orden_dir > 0 else "descendente"))
+        self.status.showMessage(
+            idioma.t("msg.ordenado_por")
+            % (COLS[col][1],
+               idioma.t("msg.ascendente") if self.orden_dir > 0
+               else idioma.t("msg.descendente")))
 
     def pintar_tabla(self):
         if self.orden_col:
@@ -3399,8 +3375,7 @@ class MainWindow(QMainWindow):
             self.btn_copiar.setEnabled(False)
             self.detail.setHtml(mensaje_html(
                 TEMAS[self.tema],
-                "No hay resultados con estos filtros. Ajusta el filtro de "
-                "capacidad, el texto libre o pulsa Limpiar filtros."))
+                idioma.t("vacio.sin_resultados")))
 
     def buscar(self):
         try:
@@ -3532,7 +3507,7 @@ class MainWindow(QMainWindow):
         self.buscar()
         self.actualizar_resumen()
         self.cargar_estadisticas()
-        self.status.showMessage("  Caso #%s actualizado" % row.get("id"), 4000)
+        self.status.showMessage(idioma.t("caso.actualizado") % row.get("id"), 4000)
 
     # ---------- rail lateral / licencia
     def _sincronizar_rail(self, idx):
@@ -3578,40 +3553,40 @@ class MainWindow(QMainWindow):
             self._acciones[texto] = acc
             return acc
 
-        m_sis = barra.addMenu("&Sistema")
-        _accion(m_sis, "Licencia...", "licencia", self.gestionar_licencia)
-        _accion(m_sis, "Apariencia y tamano...", "tema", self.apariencia)
-        _accion(m_sis, "Cambiar tema", "tema", self.cambiar_tema, "F5")
-        _accion(m_sis, "Comprobar actualizaciones de herramientas",
+        m_sis = barra.addMenu(idioma.t("menu.sistema"))
+        _accion(m_sis, idioma.t("menu.licencia"), "licencia", self.gestionar_licencia)
+        _accion(m_sis, idioma.t("menu.apariencia"), "tema", self.apariencia)
+        _accion(m_sis, idioma.t("menu.cambiar_tema"), "tema", self.cambiar_tema, "F5")
+        _accion(m_sis, idioma.t("menu.comprobar_actualizaciones"),
                 "herramientas", self.comprobar_actualizaciones)
         m_sis.addSeparator()
-        _accion(m_sis, "Salir", None, self.close, "Ctrl+Q")
+        _accion(m_sis, idioma.t("menu.salir"), None, self.close, "Ctrl+Q")
 
-        m_datos = barra.addMenu("&Datos")
-        _accion(m_datos, "Buscar", "buscar", self.buscar, "Ctrl+F")
-        _accion(m_datos, "Limpiar filtros", "limpiar", self.limpiar, "Ctrl+L")
-        _accion(m_datos, "Buscar por Flash ID", "flash", self.buscar_flash,
+        m_datos = barra.addMenu(idioma.t("menu.datos"))
+        _accion(m_datos, idioma.t("btn.buscar"), "buscar", self.buscar, "Ctrl+F")
+        _accion(m_datos, idioma.t("label.limpiar_filtros"), "limpiar", self.limpiar, "Ctrl+L")
+        _accion(m_datos, idioma.t("btn.buscar_flash_id"), "flash", self.buscar_flash,
                 "Ctrl+D")
 
-        m_reg = barra.addMenu("&Registrar")
-        _accion(m_reg, "Nuevo caso", "agregar", self.agregar, "Ctrl+N")
-        _accion(m_reg, "Editar caso", "editar", self.editar, "F2")
-        _accion(m_reg, "Importar TXT", "importar", self.importar_txt, "Ctrl+I")
+        m_reg = barra.addMenu(idioma.t("menu.registrar"))
+        _accion(m_reg, idioma.t("btn.nuevo_caso"), "agregar", self.agregar, "Ctrl+N")
+        _accion(m_reg, idioma.t("btn.editar"), "editar", self.editar, "F2")
+        _accion(m_reg, idioma.t("btn.importar_txt"), "importar", self.importar_txt, "Ctrl+I")
 
-        m_exp = barra.addMenu("&Exportar")
-        _accion(m_exp, "Exportar CSV", "csv", self.exportar, "Ctrl+E")
-        _accion(m_exp, "Exportar a Excel", "xlsx", self.exportar_xlsx,
+        m_exp = barra.addMenu(idioma.t("menu.exportar"))
+        _accion(m_exp, idioma.t("btn.exportar_csv"), "csv", self.exportar, "Ctrl+E")
+        _accion(m_exp, idioma.t("btn.exportar_excel"), "xlsx", self.exportar_xlsx,
                 "Ctrl+Shift+E")
-        _accion(m_exp, "Informe PDF", "pdf", self.informe_pdf, "Ctrl+P")
+        _accion(m_exp, idioma.t("btn.informe_pdf"), "pdf", self.informe_pdf, "Ctrl+P")
         m_exp.addSeparator()
-        _accion(m_exp, "Copiar ficha", "copiar", self.copiar_ficha)
-        _accion(m_exp, "Copia de seguridad", "bd", self.exportar_bd)
+        _accion(m_exp, idioma.t("btn.copiar_ficha"), "copiar", self.copiar_ficha)
+        _accion(m_exp, idioma.t("btn.copia_bd"), "bd", self.exportar_bd)
 
-        m_ayuda = barra.addMenu("&Ayuda")
-        _accion(m_ayuda, "Tour guiado", "tips", self.mostrar_tour)
-        _accion(m_ayuda, "Ayuda", "tips", self.ayuda, "F1")
+        m_ayuda = barra.addMenu(idioma.t("menu.ayuda"))
+        _accion(m_ayuda, idioma.t("tour.titulo"), "tips", self.mostrar_tour)
+        _accion(m_ayuda, idioma.t("btn.ayuda"), "tips", self.ayuda, "F1")
         m_ayuda.addSeparator()
-        _accion(m_ayuda, "Acerca de...", "logo", self.acerca_de)
+        _accion(m_ayuda, idioma.t("btn.acerca_de"), "logo", self.acerca_de)
 
         self._accion_copiar = self._acciones["Copiar ficha"]
 
@@ -3637,14 +3612,14 @@ class MainWindow(QMainWindow):
         while True:
             QApplication.setOverrideCursor(Qt.WaitCursor)
             self.status.showMessage(
-                "  Consultando usbdev.ru y flashboot.ru ...")
+                "  " + idioma.t("msg.comprobando_actualizaciones"))
             try:
                 res = fuentes.comprobar_todo(
                     self.db,
                     progreso=lambda i, tot, nom: self.status.showMessage(
                         "  %d/%d  %s" % (i, tot, nom)))
             except Exception as exc:
-                QMessageBox.critical(self, "Comprobacion de versiones",
+                QMessageBox.critical(self, idioma.t("msg.comprobacion_versiones_titulo"),
                                      str(exc))
                 res = []
             finally:
@@ -3655,7 +3630,7 @@ class MainWindow(QMainWindow):
                     pass
             if not res:
                 self.status.showMessage(
-                    "  No se pudo comprobar ninguna herramienta.", 8000)
+                    idioma.t("msg.no_pudo_comprobar"), 8000)
                 return
             cuenta = fuentes.resumen(res)
             # herramientas que aparecen en la web y no estan en la base
@@ -3663,12 +3638,11 @@ class MainWindow(QMainWindow):
                 nuevas = fuentes.descubrir(
                     self.db,
                     progreso=lambda i, tot, nom: self.status.showMessage(
-                        "  Buscando herramientas nuevas: %d/%d" % (i, tot)))
+                        idioma.t("msg.buscando_herramientas_nuevas") % (i, tot)))
             except Exception:
                 nuevas = []
             self.status.showMessage(
-                "  Comprobacion terminada: %d actualizadas, %d desactualizadas,"
-                " %d por revisar, %d sin internet, %d nuevas."
+                idioma.t("msg.comprobacion_terminada")
                 % (cuenta.get("actualizada", 0),
                    cuenta.get("desactualizada", 0),
                    cuenta.get("por verificar", 0),
