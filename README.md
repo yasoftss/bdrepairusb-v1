@@ -5,6 +5,10 @@ Desarrollado por **Yasoft Soluciones Seguras**.
 
 Versión **2.0** — Cambio de marca (BDRepairUSB → BDSolutionsUSB).
 
+<p align="center">
+  <img src="./full.png" alt="Interfaz principal de BDSolutionsUSB" width="100%">
+</p>
+
 ## ¿Qué hace?
 
 - Registra casos de memorias USB/microSD con marca, capacidad, controlador, Flash ID, herramienta usada y estado.
