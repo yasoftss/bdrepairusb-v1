@@ -136,7 +136,7 @@ class AsistenteReparacionDialog(QDialog):
             "• Evidencia del caso (captura ChipGenius / foto del dispositivo)"
         , "wizard_info")
         self.chk_respaldo = QCheckBox("Confirmo que realicé el respaldo de datos.bin y del estado actual.")
-        self.chk_respaldo.setChecked(True)
+        self.chk_respaldo.setChecked(False)
         self.chk_respaldo.stateChanged.connect(self._actualizar_botones)
         nota = self._label("El respaldo es obligatorio para continuar.", "muted")
         return self._card("1. Respaldo obligatorio", [info, box, self.chk_respaldo, nota])
@@ -172,19 +172,36 @@ class AsistenteReparacionDialog(QDialog):
         if ruta_directa and os.path.isfile(ruta_directa):
             rutas.append(ruta_directa)
         nombre = (self.datos_caso.get("herramienta") or self.datos_caso.get("nombre") or "").strip().lower()
-        if nombre:
+        familia = (self.datos_caso.get("familia_controlador") or "").strip().lower()
+        if nombre or familia:
             try:
                 herramientas, _mapeos = indice.cargar_indice()
+                if not herramientas:
+                    QMessageBox.information(
+                        self, "Índice de herramientas vacío",
+                        "El índice de herramientas está vacío. "
+                        "Escanea el repositorio en Ajustes > Firmware primero para que el asistente pueda sugerir herramientas."
+                    )
                 for h in (herramientas or []):
                     n = (h.get("nombre") or "").strip().lower()
+                    f = (h.get("familia") or "").strip().lower()
                     ra = h.get("ruta_absoluta") or ""
-                    if ra and os.path.isfile(ra) and (nombre == n or nombre in n or n in nombre):
-                        if ra not in rutas:
-                            rutas.append(ra)
+                    if not (ra and os.path.isfile(ra)):
+                        continue
+                    match = False
+                    if nombre and (nombre == n or nombre in n or n in nombre):
+                        match = True
+                    if familia and f and familia in f:
+                        match = True
+                    if match and ra not in rutas:
+                        rutas.append(ra)
                     if len(rutas) >= 6:
                         break
-            except Exception:
-                pass
+            except Exception as exc:
+                QMessageBox.warning(
+                    self, "Error al leer índice",
+                    f"No se pudo cargar el índice de herramientas:\n{exc}"
+                )
         return rutas
 
     def _crear_paso_3(self):
@@ -257,14 +274,21 @@ class AsistenteReparacionDialog(QDialog):
             return
         try:
             rutas = self._herramientas_candidatas()
-            caso_id = "caso_" + time.strftime("%Y%m%d_%H%M%S")
+            caso_id = "caso_" + time.strftime("%Y%m%d_%H%M%S_%f")
             registro = repositorio.preparar_staging(caso_id, rutas)
             self._ruta_staging = registro.get("carpeta") or repositorio.ruta_staging(caso_id)
             archivos = registro.get("archivos") or []
+            omitidos = registro.get("omitidos") or []
             if archivos:
                 nombres = "<br>".join("• " + a.get("nombre","") + f" <span style='color:#7FA893'>(SHA-256: { (a.get('sha256') or '')[:16] }…)</span>" for a in archivos[:8])
                 msg = f"<b>Staging preparado.</b><br>Carpeta: <code>{self._ruta_staging}</code><br><br>{nombres}"
             else:
+                msg = (f"<b>Carpeta de staging creada.</b><br><code>{self._ruta_staging}</code><br><br>"
+                       "No se encontró un archivo de herramienta en el índice para copiar automáticamente. "
+                       "Puedes copiar la herramienta manualmente a esta carpeta.")
+            if omitidos:
+                nombres_omit = "<br>".join("• " + o.get("nombre","") for o in omitidos[:8])
+                msg += f"<br><br><b>Omitidos por colisión (ya existían en staging):</b><br>{nombres_omit}"
                 msg = (f"<b>Carpeta de staging creada.</b><br><code>{self._ruta_staging}</code><br><br>"
                        "No se encontró un archivo de herramienta en el índice para copiar automáticamente. "
                        "Puedes copiar la herramienta manualmente a esta carpeta.")
@@ -287,6 +311,12 @@ class AsistenteReparacionDialog(QDialog):
             if not os.path.isdir(carpeta):
                 os.makedirs(carpeta, exist_ok=True)
             os.startfile(carpeta)
+            # M2: rescanear ejecutables por si el usuario copió uno manualmente
+            ejecutables = [
+                n for n in os.listdir(carpeta)
+                if n.lower().endswith((".exe", ".msi", ".bat", ".cmd"))
+            ]
+            self.b_lanzar.setEnabled(bool(ejecutables))
         except Exception as exc:
             QMessageBox.warning(self, "Abrir carpeta", str(exc))
 
@@ -371,6 +401,13 @@ class AsistenteReparacionDialog(QDialog):
         if self.paso_actual < 4:
             self.ir_siguiente()
             return
+        # A1: validar que al menos un checkbox de resultado esté marcado
+        if not self.chk_reparado.isChecked() and not self.chk_no_reparado.isChecked():
+            QMessageBox.warning(
+                self, "Resultado requerido",
+                "Debes indicar si la memoria USB fue reparada o no antes de continuar."
+            )
+            return
         try:
             res = "reparado" if self.chk_reparado.isChecked() else "no_reparado"
             obs = self.txt_obs.toPlainText().strip()
@@ -386,10 +423,10 @@ class AsistenteReparacionDialog(QDialog):
             log_path = os.path.join(dir_user, "reparaciones.jsonl")
             with open(log_path, "a", encoding="utf-8") as f:
                 f.write(json.dumps(reg, ensure_ascii=False) + "\n")
+            # A2: solo cerrar el diálogo si el registro se guardó correctamente
+            super().accept()
         except Exception as exc:
-            # Bug 6: no tragar la excepción; avisar al usuario
             QMessageBox.warning(
                 self, "Error al guardar registro",
                 f"No se pudo escribir el registro de reparación:\n{exc}"
             )
-        super().accept()

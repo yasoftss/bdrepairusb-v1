@@ -21,8 +21,7 @@ import hashlib
 import json
 import os
 import shutil
-import uuid
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, asdict
 from typing import Optional
 
 APP_NAME = "BDSolutionsUSB"
@@ -275,7 +274,7 @@ def sha256_fichero(ruta: str) -> str:
 def obtener_estado_repositorio() -> dict:
     """Estado amigable del repositorio anclado para mostrar en UI."""
     repo = cargar_repo_anclado()
-    if not repo:
+    if not repo.anclado:
         return {
             "anclado": False,
             "ruta": "",
