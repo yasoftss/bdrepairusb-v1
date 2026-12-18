@@ -120,7 +120,7 @@ msg = licencia.mensaje_compra("txt")
 check("cita el precio", "500 CUP" in msg, msg[:40])
 check("cita la tarjeta", licencia.TARJETA in msg)
 check("cita el telefono", licencia.TELEFONO in msg)
-check("cita el prefijo de clave", "BDRepairUSB-1-" in msg)
+check("cita el prefijo de clave", "BDSolutionsUSB-1-" in msg)
 check("cita la huella", licencia.huella_equipo() in msg)
 check("nombre de la funcion", licencia.NOMBRE_FUNCION["txt"] in msg)
 

@@ -85,7 +85,11 @@ class ErrorWeb(Exception):
 def _dir_cache():
     base = os.environ.get("LOCALAPPDATA") or os.path.dirname(
         os.path.abspath(__file__))
-    return os.path.join(base, "BDRepairUSB", "cache_web")
+    nueva = os.path.join(base, "BDSolutionsUSB", "cache_web")
+    vieja = os.path.join(base, "BDRepairUSB", "cache_web")  # compatibilidad legado
+    if os.path.isdir(os.path.dirname(nueva)) or not os.path.isdir(os.path.dirname(vieja)):
+        return nueva
+    return vieja
 
 
 def _ruta_cache(url):

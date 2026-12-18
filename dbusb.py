@@ -46,7 +46,9 @@ def crear_tablas():
         herramienta TEXT NOT NULL,
         fecha_agregado DATE DEFAULT CURRENT_DATE,
         observaciones TEXT,
-        estado TEXT CHECK(estado IN ('Reparado', 'No reparado', 'En proceso'))
+        estado TEXT CHECK(estado IN ('Reparado', 'No reparado', 'En proceso')),
+        vid TEXT,
+        pid TEXT
     )''')
     
     # Tabla de herramientas
@@ -501,15 +503,17 @@ def agregar_solucion():
     herramienta = input(f"{Fore.CYAN}Herramienta de reparación: ")
     estado = input(f"{Fore.CYAN}Estado (Reparado/No reparado/En proceso): ").capitalize()
     observaciones = input(f"{Fore.CYAN}Observaciones (opcional): ")
+    vid = input(f"{Fore.CYAN}VID (opcional): ")
+    pid = input(f"{Fore.CYAN}PID (opcional): ")
     
     try:
         cursor.execute('''
         INSERT INTO soluciones 
         (marca, capacidad, controlador, controller_number, flash_id_code, 
-         flash_ide_name, herramienta, estado, observaciones)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+         flash_ide_name, herramienta, estado, observaciones, vid, pid)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ''', (marca, capacidad, controlador, controller_number, flash_id_code,
-              flash_ide_name, herramienta, estado, observaciones))
+              flash_ide_name, herramienta, estado, observaciones, vid, pid))
         
         conn.commit()
         print(f"\n{Fore.GREEN}¡Solución agregada correctamente con ID: {cursor.lastrowid}!")
@@ -609,8 +613,8 @@ def importar_desde_csv():
                     cursor.execute('''
                     INSERT INTO soluciones 
                     (marca, capacidad, controlador, controller_number, flash_id_code, 
-                     flash_ide_name, herramienta, estado, observaciones)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     flash_ide_name, herramienta, estado, observaciones, vid, pid)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ''', (
                         fila.get('marca'),
                         fila.get('capacidad', ''),
@@ -620,7 +624,9 @@ def importar_desde_csv():
                         fila.get('flash_ide_name', ''),
                         fila.get('herramienta'),
                         fila.get('estado'),
-                        fila.get('observaciones', '')
+                        fila.get('observaciones', ''),
+                        fila.get('vid', ''),
+                        fila.get('pid', '')
                     ))
                     
                     total_importados += 1

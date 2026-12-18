@@ -21,6 +21,14 @@ _fix_tk.py
 _patch_rail.py
 _patch_tk2.py
 *.out
+BDSolutionsUSB.log
+BDRepairUSB.log
+dbusb.db
+dbusb.db.bak.*
+_datos.bin
+_datos.bin.bak.*
+_hardcoded_strings.txt
+_lines_with_strings.txt
 
 # --- Datos privados de licencia del usuario ---
 licencia_yasser.lic

@@ -1,7 +1,7 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-BDRepairUSB - Aplicacion de escritorio para consultar dbusb.db (SQLite).
+BDSolutionsUSB - Aplicación de escritorio para diagnóstico y reparación de memorias USB/microSD.
 
 Tablas de la BD:
 - soluciones(id, marca, capacidad, controlador, controller_number,
@@ -18,7 +18,7 @@ Uso:
 Archivos:
     app.py     esta ventana (PyQt5)
     nucleo.py  datos y tips compartidos, sin Qt
-    app_tk.py  version equivalente con tkinter (sin instalar nada)
+    app_tk.py  versión equivalente con tkinter (sin instalar nada)
 
 Atajos: Ctrl+F buscar | Ctrl+N agregar | Ctrl+E exportar | F5 cambiar tema
 """
@@ -42,7 +42,7 @@ from PyQt5.QtWidgets import (
     QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog,
     QDialogButtonBox, QFileDialog, QFormLayout, QFrame, QGridLayout,
     QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
-    QMainWindow, QMessageBox, QPlainTextEdit, QPushButton, QScrollArea,
+    QMainWindow, QMenu, QMessageBox, QPlainTextEdit, QPushButton, QScrollArea,
     QShortcut, QSplitter, QStatusBar, QTableWidget, QTableWidgetItem,
     QTabWidget, QTextBrowser, QTextEdit, QToolBar, QToolButton,
     QVBoxLayout, QWidget,
@@ -54,8 +54,15 @@ import idioma
 import licencia
 import preferencias
 import detector_usb
+import ui_tema
+import ui_shell
+import marcas
+import ranking
+import wizard
+import repositorio
+import indice
 from nucleo import (
-    APP_VERSION, BASE_DIR, COLS, COLS_CLIENTE, COLUMNAS_TXT, ESTADO_STYLE,
+    APP_VERSION, BASE_DIR, COLS, COLS_CLIENTE, COLUMNAS_TXT, ESTADO_STYLE, estilo_estado, normalizar_estado,
     ESTADOS, FAMILIAS, GENERIC, HERR_CATEGORIAS, LOG_PATH, MARCA, MARCA_LARGA,
     SOLO_LECTURA, TEMAS, DB, ayuda_html, clave_capacidad, doc_html,
     familia_de, ficha_adjunta, ficha_html, ficha_plana, fichas_adjuntas,
@@ -227,7 +234,7 @@ class ActualizacionesDialog(QDialog):
             gv = QVBoxLayout(grupo)
             nota = QLabel(idioma.t("msg.herramientas_nuevas_nota"))
             nota.setWordWrap(True)
-            nota.setStyleSheet("color:%s;" % tema.get("muted", "#64748b"))
+            nota.setStyleSheet("color:%s;" % tema.get("muted", "#9AB0A2"))
             gv.addWidget(nota)
             self._nuevas_casillas = []
             for c in nuevas[:40]:
@@ -409,6 +416,11 @@ class AsistenteDialog(QDialog):
         bot.rejected.connect(self.reject)
         lay.addWidget(bot)
 
+        # Popups de proveedor y modelos con la paleta real de la app.
+        ui_tema.instalar_popups_combo()
+        ui_tema.estilizar_popup_combo(self.cb_prov, self._tema)
+        ui_tema.estilizar_popup_combo(self.txt_modelo, self._tema)
+
         # precarga con lo ya guardado
         cfg = asistente.cargar_config()
         idx = self.cb_prov.findData(cfg["proveedor"])
@@ -522,6 +534,9 @@ class AsistenteDialog(QDialog):
             self.txt_modelo.setCurrentText(actual)
         elif modelos:
             self.txt_modelo.setCurrentIndex(0)
+        # Vuelve a vestir el popup tras cambiar el modelo (el clear/addItems
+        # puede perder el estilo de popup oscuro aplicado en __init__).
+        ui_tema.estilizar_popup_combo(self.txt_modelo, self._tema)
         return True
 
     def probar_conexion(self):
@@ -948,7 +963,7 @@ class LicenciaDialog(QDialog):
         cuerpo = (
             "<div style='font-size:15px; font-weight:bold; color:%s;'>%s</div>"
             "<div style='margin-top:6px;'>%s</div>"
-            "<div style='margin-top:6px; color:#475569;'>"
+            "<div style='margin-top:6px; color:#8FA79A;'>"
             "<b>Titular:</b> %s &nbsp;•&nbsp; <b>Carnet:</b> %s<br>"
             "<b>Emitida:</b> %s &nbsp;•&nbsp; <b>Caduca:</b> %s"
             " &nbsp;•&nbsp; <b>Restan:</b> %s<br>"
@@ -1071,7 +1086,7 @@ class ImportDialog(QDialog):
 
         self.lbl_resumen = QLabel()
         self.lbl_resumen.setWordWrap(True)
-        self.lbl_resumen.setStyleSheet("font-weight:bold;")
+        self.lbl_resumen.setObjectName("section_sub")
         lay.addWidget(self.lbl_resumen)
 
         cols = [c for c in COLUMNAS_TXT] + ["relacionado"]
@@ -1082,18 +1097,18 @@ class ImportDialog(QDialog):
         self.prev.horizontalHeader().setStretchLastSection(True)
         self.prev.verticalHeader().setVisible(False)
         self.prev.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        self.prev.setAlternatingRowColors(True)
+        self.prev.setAlternatingRowColors(False)
         self.prev.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.prev.setWordWrap(False)
         lay.addWidget(self.prev, 1)
 
         self.lbl_err = QLabel("Líneas con error (no se importarán):")
-        self.lbl_err.setStyleSheet("color:#dc2626; font-weight:bold;")
+        self.lbl_err.setStyleSheet("color:#E06C6C; font-weight:700;")
         lay.addWidget(self.lbl_err)
         self.err = QTextEdit()
         self.err.setReadOnly(True)
         self.err.setMaximumHeight(130)
-        self.err.setStyleSheet("background:#fff5f5; border:1px solid #fca5a5;")
+        self.err.setStyleSheet("background:rgba(220,38,38,0.08); border:1px solid rgba(220,38,38,0.35); border-radius:8px;")
         lay.addWidget(self.err)
 
         self.cb_dup = QCheckBox("Omitir registros duplicados "
@@ -1226,7 +1241,7 @@ class FlashDialog(QDialog):
         for i, (_, _, ancho) in enumerate(COLS):
             self.tabla.setColumnWidth(i, ancho)
         self.tabla.verticalHeader().setVisible(False)
-        self.tabla.setAlternatingRowColors(True)
+        self.tabla.setAlternatingRowColors(False)
         self.tabla.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.tabla.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.tabla.setWordWrap(False)
@@ -1252,18 +1267,27 @@ class FlashDialog(QDialog):
         for i, r in enumerate(filas):
             ctrl.add(r.get("controlador") or "?")
             herr[r.get("herramienta") or "-"] = herr.get(r.get("herramienta") or "-", 0)
-            if r.get("estado") == "Reparado":
+            est_norm = normalizar_estado(r.get("estado"))
+            if est_norm == "Reparado":
                 ok += 1
-                herr[r.get("herramienta") or "-"] += 1
+            est_style = estilo_estado(r.get("estado"))
+            row_bg = QColor(est_style[2] or "#111A14")
+            fg_normal = QColor("#E9F2EC")
             for j, (col, _, _) in enumerate(COLS):
                 it = QTableWidgetItem(str(r.get(col) or ""))
+                # Igual que en Soluciones: fondo y texto siempre explicitos.
+                it.setBackground(row_bg)
+                it.setForeground(fg_normal)
                 if col == "estado":
-                    est = ESTADO_STYLE.get(r.get("estado"))
-                    if est:
-                        it.setBackground(QColor(est[0]))
-                        it.setForeground(QColor(est[1]))
-                        it.setFont(negrita)
-                        it.setTextAlignment(Qt.AlignCenter)
+                    it.setBackground(QColor(est_style[0]))
+                    it.setForeground(QColor(est_style[1]))
+                    it.setFont(negrita)
+                    it.setTextAlignment(Qt.AlignCenter)
+                    it.setText(est_norm or str(r.get(col) or ""))
+                elif col in ("flash_id_code", "controller_number"):
+                    it.setFont(QFont("Consolas", 9))
+                elif col == "id":
+                    it.setTextAlignment(Qt.AlignCenter)
                 self.tabla.setItem(i, j, it)
         top = sorted(herr.items(), key=lambda kv: -kv[1])[:3]
         self.lbl.setText(
@@ -1297,7 +1321,7 @@ class TarjetaKPI(QFrame):
         self.lbl_nota.setWordWrap(True)
         lay.addWidget(self.lbl_valor)
         lay.addWidget(self.lbl_nota)
-        self.aplicar_tema(TEMAS["claro"])
+        self.aplicar_tema(TEMAS["oscuro"])
 
     def aplicar_tema(self, t):
         self.setStyleSheet(
@@ -1391,8 +1415,11 @@ class GraficaBarras(QWidget):
 
 def chip(texto, bg, fg="#ffffff"):
     lbl = QLabel(texto)
-    lbl.setStyleSheet("background:%s; color:%s; font-weight:bold; border-radius:11px;"
-                      " padding:5px 14px;" % (bg, fg))
+    lbl.setObjectName("chip_stat")
+    lbl.setStyleSheet(
+        "background:%s; color:%s; font-weight:700; border-radius:10px;"
+        " padding:7px 14px; border: 1px solid rgba(255,255,255,0.08);" % (bg, fg)
+    )
     return lbl
 
 
@@ -1403,26 +1430,28 @@ class AcercaDialog(QDialog):
 
     def __init__(self, parent=None, db=None, tema="oscuro"):
         super().__init__(parent)
-        self.setWindowTitle("Acerca de BDRepairUSB")
+        self.setWindowTitle("Acerca de BDSolutionsUSB")
         self.setMinimumWidth(540)
         lay = QVBoxLayout(self)
 
         cab = QHBoxLayout()
         img = QLabel()
+        img.setObjectName("about_logo")
+        img.setFixedSize(72, 72)
+        img.setAlignment(Qt.AlignCenter)
         ruta_logo = ruta_icono("logo", 128)
         if ruta_logo:
             pm = QPixmap(ruta_logo)
-            img.setPixmap(pm.scaled(96, 96, Qt.KeepAspectRatio,
-                                    Qt.SmoothTransformation))
-        else:
-            img.setFixedSize(96, 96)
+            img.setPixmap(pm.scaled(72, 72, Qt.KeepAspectRatio, Qt.SmoothTransformation))
         cab.addWidget(img)
-        cab.addSpacing(10)
+        cab.addSpacing(12)
+        sec = TEMAS.get(tema, TEMAS["oscuro"]).get("muted", "#8FA79A")
+        accent = TEMAS.get(tema, TEMAS["oscuro"]).get("accent", "#35C46B")
         tit = QLabel(
-            "<span style='font-size:18px; font-weight:bold;'>%s</span>"
-            "<br><span style='color:%s;'>Controladores, marcas y "
-            "proteccion contra escritura de memorias USB</span>"
-            % (MARCA, TEMAS.get(tema, TEMAS["oscuro"])["sec"]))
+            "<span style='font-size:22px; font-weight:800;'>BDSolutionsUSB</span>"
+            f"<br><span style='color:{sec};'>Diagnóstico y reparación de memorias USB y microSD</span>"
+            f"<br><span style='color:{accent}; font-weight:600;'>Yasoft Soluciones Seguras</span>"
+        )
         tit.setTextFormat(Qt.RichText)
         cab.addWidget(tit, 1)
         lay.addLayout(cab)
@@ -1453,7 +1482,7 @@ class AcercaDialog(QDialog):
                 primera = licencia.mensaje_compra("txt").splitlines()[0].strip()
             except IndexError:
                 primera = ""
-            aviso = ("<span style='color:#b45309;'>%s. %s</span>"
+            aviso = ("<span style='color:#D89A3A;'>%s. %s</span>"
                      % (est["motivo"], primera))
             aviso_lbl = QLabel(aviso)
             aviso_lbl.setWordWrap(True)
@@ -1480,16 +1509,13 @@ class AparienciaDialog(QDialog):
     """Ajustes visuales: tema, tamano de letra y densidad de las tablas."""
 
     def __init__(self, parent=None, tema="oscuro", escala=100,
-                 densidad="comoda", idioma_actual="es",
-                 al_aplicar=None, al_idioma=None, al_columnas=None,
+                 densidad="comoda",
+                 al_aplicar=None, al_columnas=None,
                  al_reset=None):
         super().__init__(parent)
         self.al_aplicar = al_aplicar
-        self.al_idioma = al_idioma
         self.al_columnas = al_columnas
         self.al_reset = al_reset
-        self.idioma_actual_str = idioma_actual
-        idioma.registrar_cambiador(self._aplicar_idioma_dialogo)
         self.setWindowTitle(idioma.t("btn.apariencia"))
         self.setMinimumWidth(480)
         lay = QVBoxLayout(self)
@@ -1508,18 +1534,10 @@ class AparienciaDialog(QDialog):
         self.lbl_tema = QLabel(idioma.t("pref.tema") + ":")
         self.cb_tema = QComboBox()
         self.cb_tema.addItem(idioma.t("pref.tema_oscuro"), "oscuro")
-        self.cb_tema.addItem(idioma.t("pref.tema_claro"), "claro")
-        self.cb_tema.setCurrentIndex(1 if tema == "claro" else 0)
+        # Tema claro deshabilitado en v2.1 (diseño oscuro forzado)
+        self.cb_tema.setCurrentIndex(0)
+        self.cb_tema.setEnabled(False)
         form.addRow(self.lbl_tema, self.cb_tema)
-
-        self.lbl_idioma = QLabel(idioma.t("pref.idioma") + ":")
-        self.cb_idioma = QComboBox()
-        for codigo, nombre in idioma.IDIOMAS_SOPORTADOS.items():
-            self.cb_idioma.addItem(nombre, codigo)
-        self.cb_idioma.setCurrentIndex(
-            list(idioma.IDIOMAS_SOPORTADOS.keys()).index(idioma_actual)
-            if idioma_actual in idioma.IDIOMAS_SOPORTADOS else 0)
-        form.addRow(self.lbl_idioma, self.cb_idioma)
 
         self.lbl_escala = QLabel(idioma.t("pref.escala") + ":")
         self.cb_escala = QComboBox()
@@ -1557,31 +1575,11 @@ class AparienciaDialog(QDialog):
 
         for combo in (self.cb_tema, self.cb_escala, self.cb_densidad):
             combo.currentIndexChanged.connect(self._aplicar)
-        self.cb_idioma.currentIndexChanged.connect(self._cambio_idioma)
-
-    def _aplicar_idioma_dialogo(self, codigo):
-        self.setWindowTitle(idioma.t("btn.apariencia"))
-        self.cab.setText("\U0001f3a8  " + idioma.t("btn.apariencia"))
-        self.lbl_tema.setText(idioma.t("pref.tema") + ":")
-        self.lbl_idioma.setText(idioma.t("pref.idioma") + ":")
-        self.lbl_escala.setText(idioma.t("pref.escala") + ":")
-        self.lbl_densidad.setText(idioma.t("pref.densidad") + ":")
-        self.cb_tema.setItemText(0, idioma.t("pref.tema_oscuro"))
-        self.cb_tema.setItemText(1, idioma.t("pref.tema_claro"))
-        self.cb_densidad.setItemText(0, idioma.t("pref.densidad_comoda"))
-        self.cb_densidad.setItemText(1, idioma.t("pref.densidad_compacta"))
-        self.b_cerrar.setText(idioma.t("btn.cerrar"))
-
-    def _cambio_idioma(self, _indice=None):
-        codigo = self.cb_idioma.currentData()
-        if self.al_idioma:
-            self.al_idioma(codigo)
 
     def _valores(self):
         return (self.cb_tema.currentData(),
                 int(self.cb_escala.currentData()),
-                self.cb_densidad.currentData(),
-                self.cb_idioma.currentData())
+                self.cb_densidad.currentData())
 
     def _aplicar(self, _indice=None):
         if self.al_aplicar:
@@ -1596,8 +1594,7 @@ class AparienciaDialog(QDialog):
             return
         for combo, valor in ((self.cb_tema, "oscuro"),
                              (self.cb_escala, 100),
-                             (self.cb_densidad, "comoda"),
-                             (self.cb_idioma, "es")):
+                             (self.cb_densidad, "comoda")):
             indice = combo.findData(valor)
             if indice >= 0:
                 combo.setCurrentIndex(indice)
@@ -1673,7 +1670,7 @@ class CasosChatDialog(QDialog):
         for i, ancho in enumerate((30, 46, 130, 90, 150, 160, 190, 100)):
             self.table.setColumnWidth(i, ancho)
         self.table.verticalHeader().setVisible(False)
-        self.table.setAlternatingRowColors(True)
+        self.table.setAlternatingRowColors(False)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -1828,30 +1825,29 @@ class MainWindow(QMainWindow):
         self.escala = self.pref["escala"]
         self.densidad = self.pref["densidad"]
         self.idioma = self.pref.get("idioma", "es")
-        idioma.establecer_idioma(self.idioma, guardar=False)
+        idioma.establecer_idioma(self.idioma)
         idioma.registrar_cambiador(self._aplicar_idioma)
         self.orden_col = None
         self.orden_dir = 1
-        self.setWindowTitle(idioma.t("app.titulo") + " - " + MARCA)
+        self.setWindowTitle(idioma.t("app.titulo"))
         self.resize(1280, 800)
         self.setMinimumSize(980, 620)
         # icono de la barra de titulo (logo de Yasoft recoloreado)
         ico_tit = icono("logo", 48)
         if ico_tit.isNull():
-            _ruta_ico = os.path.join(BASE_DIR, "BDRepairUSB.ico")
+            _ruta_ico = os.path.join(BASE_DIR, "BDSolutionsUSB.ico")
             ico_tit = QIcon(_ruta_ico) if os.path.exists(_ruta_ico) else QIcon()
         self.setWindowIcon(ico_tit)
 
-        # ---------- barra de menus + botones principales
+        # ---------- barra de acciones rápidas (iconos, superior)
         tb = QToolBar("Acciones")
         tb.setMovable(False)
-        tb.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
-        tb.setIconSize(QSize(16, 16))
-        self.addToolBar(tb)
+        tb.setToolButtonStyle(Qt.ToolButtonIconOnly)
+        tb.setIconSize(QSize(18, 18))
+        self.addToolBar(Qt.TopToolBarArea, tb)
+        self._toolbar_acciones = tb
 
-        for nombre in ("buscar", "limpiar", "add", "edit", "import", "flash",
-                       "copiar", "export", "xlsx", "pdf", "bd", "lic",
-                       "acerca", "apariencia"):
+        for nombre in ("buscar", "add", "edit", "import", "export"):
             setattr(self, "btn_" + nombre, QToolButton(self))
         self.btn_add.setObjectName("okTool")
         self.btn_buscar.setObjectName("accentTool")
@@ -1859,11 +1855,11 @@ class MainWindow(QMainWindow):
 
         def _preparar(btn, texto, ico, consejo=""):
             btn.setText(texto)
-            btn.setIcon(icono(ico, 16))
-            btn.setIconSize(QSize(16, 16))
-            btn.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
-            if consejo:
-                btn.setToolTip(consejo)
+            btn.setIcon(icono(ico, 24))
+            btn.setIconSize(QSize(18, 18))
+            btn.setToolButtonStyle(Qt.ToolButtonIconOnly)
+            btn.setToolTip(consejo or texto)
+            btn.setFixedSize(34, 34)
             return btn
 
         # 5 accesos a la vista, sempre con su texto (nada se corta a 980)
@@ -1897,72 +1893,74 @@ class MainWindow(QMainWindow):
         cl = QHBoxLayout(central)
         cl.setContentsMargins(0, 0, 0, 0)
         cl.setSpacing(0)
-        rail = QWidget()
-        rail.setObjectName("rail")
-        rl = QVBoxLayout(rail)
-        rl.setContentsMargins(10, 16, 10, 14)
-        rl.setSpacing(5)
-        rail.setFixedWidth(212)
-        cab = QLabel(MARCA)
-        cab.setWordWrap(True)
-        cab.setStyleSheet("background:transparent; color:#ffffff; font-size:13px;"
-                          " font-weight:bold; padding:2px 6px 12px 6px;")
-        rl.addWidget(cab)
 
-        # secciones del rail: encabezado encima de la primera de cada bloque
+        # Contenido central (TopBar + tabs)
+        contenido = QWidget()
+        contenido_lay = QVBoxLayout(contenido)
+        contenido_lay.setContentsMargins(0, 0, 0, 0)
+        contenido_lay.setSpacing(0)
+
+        self.topbar = ui_shell.TopBar(self, tema=self.tema, escala=self.escala)
+        self.topbar.busca_global.connect(self._buscar_global)
+        contenido_lay.addWidget(self.topbar)
+        self._construir_menus_icono()
+        contenido_lay.addWidget(self.tabs, 1)
+
+        # Secciones del rail (Fase 3/4)
         SECCIONES_RAIL = {"soluciones": "TRABAJO",
                           "marcas": "CATÁLOGO",
+                          "firmware": "CATÁLOGO",
                           "tips": "ANÁLISIS",
                           "flash": "ASISTENTE"}
 
         contenidos = (
             ("soluciones", self.t("tab.soluciones"), self._tab_soluciones()),
             ("clientes", self.t("tab.clientes"), self._tab_clientes()),
-            ("marcas", self.t("tab.herramientas"), self._tab_lista(
-                self.tab_marcas,
-                [self.t("tab.marca"), self.t("tab.pais"), self.t("tab.sitio"), self.t("tab.confiabilidad")])),
+            ("marcas", self.t("tab.marcas"), self._tab_marcas()),
+            ("firmware", "Firmware", self._tab_firmware()),
             ("herramientas", self.t("tab.herramientas"), self._tab_herramientas()),
             ("tips", self.t("tab.tips"), self._tab_tips()),
             ("estadisticas", self.t("tab.estadisticas"), self._tab_estadisticas()),
             ("flash", self.t("tab.asistente"), self._tab_asistente()),
         )
-        self._botones_rail = []
         self._idx_tabs = {}
         self._chaves_rail = {}
+        destinos = []
         for ico, texto, widget in contenidos:
-            seccion = SECCIONES_RAIL.get(ico)
-            if seccion:
-                if self._botones_rail:
-                    rl.addSpacing(8)
-                lab = QLabel(seccion)
-                lab.setStyleSheet("background:transparent; color:#7fbf92;"
-                                  " font-size:10px; font-weight:bold;"
-                                  " letter-spacing:1px; padding:2px 8px 0 8px;")
-                rl.addWidget(lab)
             idx = self.tabs.addTab(widget, texto)
             self._idx_tabs[ico] = idx
-            self._chaves_rail[ico] = texto  # texto já traduzido; chave armazenada abaixo
-            b = QPushButton("  " + texto)
-            b.setCheckable(True)
-            b.setObjectName("rail")
-            b.setProperty("rail_ico", ico)
-            b.setIcon(icono(ico, 48))
-            b.setIconSize(QSize(26, 26))
-            b.setCursor(Qt.PointingHandCursor)
-            b.clicked.connect(lambda _v, i=idx: self.tabs.setCurrentIndex(i))
-            rl.addWidget(b)
-            self._botones_rail.append(b)
-        rl.addStretch(1)
-        cl.addWidget(rail)
-        cl.addWidget(self.tabs, 1)
+            self._chaves_rail[ico] = texto
+            seccion = SECCIONES_RAIL.get(ico, "")
+            destinos.append((seccion, ico, texto, ico, lambda i=idx: self.tabs.setCurrentIndex(i)))
+
+        self.rail = ui_shell.Rail(self, destinos=destinos, tema=self.tema, escala=self.escala)
+        self.rail.destino_seleccionado.connect(self._ir_rail)
+        # Compat: lista de botones para código legacy
+        self._botones_rail = getattr(self.rail, "_botones", [])
+
+        cl.addWidget(self.rail)
+        cl.addWidget(contenido, 1)
         self.setCentralWidget(central)
         self.tabs.currentChanged.connect(self._sincronizar_rail)
         self._sincronizar_rail(self.tabs.currentIndex())
 
+        # Paleta de comandos (Ctrl+K)
+        self.paleta = ui_shell.PaletaComandos(self, tema=self.tema, escala=self.escala, comandos=[])
+        try:
+            self._atajo_paleta = QShortcut(QKeySequence("Ctrl+K"), self)
+            self._atajo_paleta.activated.connect(self._mostrar_paleta)
+        except Exception:
+            pass
+
         self.status = QStatusBar()
         self.setStatusBar(self.status)
+        self.menuBar().setVisible(False)
+        self.lbl_estado_version = QLabel("BDSolutionsUSB v" + APP_VERSION)
+        self.lbl_estado_version.setObjectName("status_version")
+        self.status.addPermanentWidget(self.lbl_estado_version)
+        self._lbl_version = self.lbl_estado_version
 
-        self.btn_copiar.setEnabled(False)
+        # btn_copiar: ya no es widget de toolbar; se controla via acción de menú
         self._accion_copiar.setEnabled(False)
         self.btn_edit.setEnabled(False)
         for cb in (self.cb_marca, self.cb_ctrl, self.cb_cap, self.cb_herr,
@@ -1995,6 +1993,25 @@ class MainWindow(QMainWindow):
 
         self._aplicar_preferencias()
 
+
+    def _mostrar_paleta(self):
+        acciones = []
+        for nombre, accion in getattr(self, "_acciones", {}).items():
+            try:
+                texto = accion.text() if hasattr(accion, 'text') else str(nombre)
+            except Exception:
+                texto = str(nombre)
+            acciones.append((texto, accion.trigger if hasattr(accion, 'trigger') else (lambda a=accion: a.trigger())))
+        if hasattr(self, 'paleta'):
+            self.paleta.acciones = acciones
+            self.paleta._refrescar("")
+            self.paleta.mostrar()
+        return
+
+    def _ir_rail(self, clave):
+        idx = getattr(self, '_idx_tabs', {}).get(clave)
+        if idx is not None:
+            self.tabs.setCurrentIndex(idx)
     def mostrar_tour(self):
         """Pantalla de bienvenida para usuarios nuevos (solo primera vez)."""
         dlg = QDialog(self)
@@ -2023,12 +2040,12 @@ class MainWindow(QMainWindow):
         lay.addWidget(cab)
 
         lbl_num = QLabel()
-        lbl_num.setStyleSheet("color:#10b981; font-weight:bold;")
+        lbl_num.setStyleSheet("color:#35C46B; font-weight:bold;")
         lay.addWidget(lbl_num)
 
         txt = QLabel()
         txt.setWordWrap(True)
-        txt.setStyleSheet("color:#64748b; font-size:13px; line-height:1.5;")
+        txt.setStyleSheet("color:%s; font-size:13px; line-height:1.5;" % TEMAS[self.tema]["muted"])
         lay.addWidget(txt)
 
         lay.addStretch(1)
@@ -2071,63 +2088,76 @@ class MainWindow(QMainWindow):
 
     # ---------- idioma: reetiquetar UI ao vivo
     def _aplicar_idioma(self, codigo):
-        """Reetiqueta toda a interface quando o idioma muda."""
+        """Reetiqueta toda la interfaz cuando cambia el idioma."""
         self.idioma = codigo
-        try:
-            from nucleo import MARCA
-        except Exception:
-            MARCA = "Yasoft"
-        self.setWindowTitle(
-            t("app.titulo") + " - " + MARCA)
-        # toolbar
+        self.setWindowTitle(self.t("app.titulo"))
+        # toolbar (icon-only: mantener texto accesible en tooltip)
         if hasattr(self, "btn_buscar"):
-            self.btn_buscar.setText(t("btn.buscar"))
-            self.btn_buscar.setToolTip(t("atajo.ctrl_f"))
+            self.btn_buscar.setToolTip(self.t("atajo.ctrl_f"))
         if hasattr(self, "btn_add"):
-            self.btn_add.setText(t("btn.nuevo_caso"))
-            self.btn_add.setToolTip(t("atajo.ctrl_n"))
+            self.btn_add.setToolTip(self.t("atajo.ctrl_n"))
         if hasattr(self, "btn_edit"):
-            self.btn_edit.setText(t("btn.editar"))
-            self.btn_edit.setToolTip(t("atajo.f2") if False else "Editar caso (F2)")
+            self.btn_edit.setToolTip("Editar caso (F2)")
         if hasattr(self, "btn_import"):
-            self.btn_import.setText(t("btn.importar"))
-            self.btn_import.setToolTip(t("btn.importar") + " (Ctrl+I)")
+            self.btn_import.setToolTip(self.t("btn.importar") + " (Ctrl+I)")
         if hasattr(self, "btn_export"):
-            self.btn_export.setText(t("btn.exportar"))
-            self.btn_export.setToolTip(t("btn.exportar") + " (Ctrl+E)")
-        # menus
+            self.btn_export.setToolTip(self.t("btn.exportar") + " (Ctrl+E)")
+        # menus (limpiar para no duplicar acciones/atajos)
+        if hasattr(self, "menuBar") and self.menuBar() is not None:
+            self.menuBar().clear()
+        self._acciones = {}
         self._construir_menus()
+        if hasattr(self, "topbar") and hasattr(self, "_menus_icono"):
+            try:
+                self._construir_menus_icono()
+            except Exception:
+                pass
         # aviso de respaldo
         if hasattr(self, "lbl_aviso"):
-            self.lbl_aviso.setText(t("msg.respaldo_obligatorio"))
-        # reetiquetar abas do rail se existirem
+            self.lbl_aviso.setText(self.t("msg.respaldo_obligatorio"))
+        # reetiquetar rail
         if hasattr(self, "_botones_rail"):
             mapa_chaves = {
                 "soluciones": "tab.soluciones",
                 "clientes": "tab.clientes",
-                "marcas": "tab.herramientas",
+                "marcas": "tab.marcas",
                 "herramientas": "tab.herramientas",
                 "tips": "tab.tips",
                 "estadisticas": "tab.estadisticas",
                 "flash": "tab.asistente",
+                "firmware": "tab.firmware",
             }
             for b in self._botones_rail:
                 ico = b.property("rail_ico")
                 chave = mapa_chaves.get(ico) if ico else None
                 if chave:
-                    b.setText("  " + self.t(clave))
-        # notificar telas abertas
+                    b.setText("  " + self.t(chave))
+        # notificar ventanas abiertas
         for dlg in getattr(self, "_abertos", []):
             try:
                 dlg._aplicar_idioma(codigo)
             except Exception:
                 pass
+        self._pintar_licencia()
         self._aplicar_preferencias()
 
     def t(self, chave, **kwargs):
         return idioma.t(chave, **kwargs)
 
     # ---------- construir UI
+
+    def _lanzar_asistente(self):
+        """Lanza el Asistente Guiado de Reparación (T7)."""
+        row = self.fila_sel()
+        datos = row if row else {
+            "marca": self.cb_marca.currentText() if hasattr(self, "cb_marca") else "",
+            "controlador": self.cb_ctrl.currentText() if hasattr(self, "cb_ctrl") else "",
+            "herramienta": "Herramienta general"
+        }
+        dlg = wizard.AsistenteReparacionDialog(self, datos_caso=datos)
+        dlg.exec_()
+        self.actualizar_resumen()
+
     def _tab_soluciones(self):
         tab = QWidget()
         lay = QVBoxLayout(tab)
@@ -2138,25 +2168,30 @@ class MainWindow(QMainWindow):
         banner = QFrame()
         banner.setObjectName("banner")
         bl = QHBoxLayout(banner)
-        bl.setContentsMargins(18, 12, 18, 12)
+        bl.setContentsMargins(20, 16, 20, 16)
+        bl.setSpacing(14)
         textos = QVBoxLayout()
-        tit = QLabel("\U0001f527  Soluciones por controlador")
-        tit.setStyleSheet("background:transparent; color:#ffffff;"
-                          " font-size:22px; font-weight:bold;")
-        sub = QLabel("Controladores \u2022 Marcas comerciales \u2022 "
-                     "Proteccion contra escritura")
-        sub.setStyleSheet("background:transparent; color:#a9d9b6; font-size:12px;")
+        textos.setSpacing(4)
+        tit = QLabel("Soluciones por controlador")
+        tit.setObjectName("banner_titulo")
+        sub = QLabel("Controladores • Marcas comerciales • Protección contra escritura")
+        sub.setObjectName("banner_sub")
         textos.addWidget(tit)
         textos.addWidget(sub)
         bl.addLayout(textos)
         bl.addStretch(1)
+        btn_wiz = QPushButton("🧙  Asistente guiado")
+        btn_wiz.setObjectName("btn_banner")
+        btn_wiz.setCursor(Qt.PointingHandCursor)
+        btn_wiz.clicked.connect(self._lanzar_asistente)
+        bl.addWidget(btn_wiz)
         self.chips = {}
         for key, bg, prefijo in (("total", "#1f6feb", "\U0001f4e6"),
                                  ("reparado", "#16a34a", "\u2713"),
                                  ("no_reparado", "#dc2626", "\u2717"),
                                  ("en_proceso", "#d97706", "\u2026")):
             lbl = chip(prefijo + " \u2026", bg)
-            lbl.setMinimumWidth(120)
+            lbl.setMinimumWidth(132)
             lbl.setAlignment(Qt.AlignCenter)
             self.chips[key] = lbl
             bl.addWidget(lbl)
@@ -2179,8 +2214,8 @@ class MainWindow(QMainWindow):
         cab_f.addWidget(self.b_filtros)
         cab_f.addStretch(1)
         self.lbl_res = QLabel("")
-        self.lbl_res.setStyleSheet(
-            "color:%s;" % TEMAS[self.tema].get("muted", "#5f7a63"))
+        self.lbl_res.setObjectName("muted")
+        self.lbl_res.setWordWrap(True)
         cab_f.addWidget(self.lbl_res)
         caja.addLayout(cab_f)
         grid = QGridLayout()
@@ -2249,7 +2284,7 @@ class MainWindow(QMainWindow):
         for i, (_, _, ancho) in enumerate(COLS):
             self.table.setColumnWidth(i, ancho)
         self.table.verticalHeader().setVisible(False)
-        self.table.setAlternatingRowColors(True)
+        self.table.setAlternatingRowColors(False)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -2296,7 +2331,7 @@ class MainWindow(QMainWindow):
         tabla.setHorizontalHeaderLabels(cabeceras)
         tabla.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         tabla.verticalHeader().setVisible(False)
-        tabla.setAlternatingRowColors(True)
+        tabla.setAlternatingRowColors(False)
         tabla.setSelectionBehavior(QAbstractItemView.SelectRows)
         tabla.setEditTriggers(QAbstractItemView.NoEditTriggers)
         tabla.setWordWrap(True)
@@ -2304,6 +2339,232 @@ class MainWindow(QMainWindow):
         lay = QVBoxLayout(w)
         lay.setContentsMargins(12, 12, 12, 12)
         lay.addWidget(tabla)
+        return w
+
+
+    def _tab_firmware(self):
+        """Pestaña de Repositorio y Catálogo de Firmware (Fase 6)."""
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        lay.setContentsMargins(12, 12, 12, 12)
+        lay.setSpacing(8)
+
+        titulo = QLabel("Repositorio e índice de firmware")
+        titulo.setObjectName("section_title")
+        lay.addWidget(titulo)
+        subt = QLabel("Busca herramientas por nombre, familia o SHA-256. Prepara en staging sin ejecutar nada automáticamente.")
+        subt.setObjectName("section_sub")
+        subt.setWordWrap(True)
+        lay.addWidget(subt)
+
+        self.lbl_repo_estado = QLabel("")
+        self.lbl_repo_estado.setObjectName("wizard_info")
+        self.lbl_repo_estado.setWordWrap(True)
+        self.lbl_repo_estado.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        lay.addWidget(self.lbl_repo_estado)
+
+        barra = QHBoxLayout()
+        barra.addWidget(QLabel("Buscar herramienta:"))
+        self.txt_busca_fw = QLineEdit()
+        self.txt_busca_fw.setPlaceholderText("Nombre, familia (Phison, Alcor...) o SHA-256...")
+        self.txt_busca_fw.setClearButtonEnabled(True)
+        self.txt_busca_fw.textChanged.connect(self._filtrar_firmware_tab)
+        barra.addWidget(self.txt_busca_fw, 1)
+
+        b_refrescar = QPushButton("Reescanear / Actualizar índice")
+        b_refrescar.clicked.connect(self._reescanear_firmware)
+        barra.addWidget(b_refrescar)
+        lay.addLayout(barra)
+
+        self.tab_firmware = QTableWidget(0, 5)
+        self.tab_firmware.setHorizontalHeaderLabels([
+            "Herramienta", "Familia / Carpeta", "Tamaño", "SHA-256", "Acciones"
+        ])
+        self.tab_firmware.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
+        self.tab_firmware.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeToContents)
+        self.tab_firmware.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        self.tab_firmware.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeToContents)
+        self.tab_firmware.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeToContents)
+        self.tab_firmware.verticalHeader().setVisible(False)
+        self.tab_firmware.setAlternatingRowColors(False)
+        self.tab_firmware.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.tab_firmware.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.tab_firmware.setShowGrid(False)
+        self.tab_firmware.verticalHeader().setDefaultSectionSize(40)
+        lay.addWidget(self.tab_firmware, 1)
+
+        nota = QLabel("🔒 Modo seguro: la herramienta se prepara (staging y SHA-256) sin modificar ni flashear unidades automáticamente.")
+        nota.setWordWrap(True)
+        nota.setObjectName("muted")
+        lay.addWidget(nota)
+
+        return w
+
+    def _cargar_firmware_tab(self):
+        try:
+            herramientas, mapeos = indice.cargar_indice()
+            if isinstance(herramientas, dict):
+                mapeos = herramientas.get("mapeos", {}) or {}
+                herramientas = herramientas.get("herramientas", []) or []
+            self._fw_herramientas = herramientas or []
+            self._fw_mapeos = mapeos or {}
+            estado_repo = repositorio.obtener_estado_repositorio()
+            ruta = estado_repo.get("ruta") or "No configurada"
+            msg = estado_repo.get("mensaje", "Desconocido")
+            estado_txt = (
+                f"<b>Estado:</b> {msg}<br>"
+                f"<b>Ruta:</b> {ruta}<br>"
+                f"<b>Herramientas indexadas:</b> {len(self._fw_herramientas)}"
+            )
+            if hasattr(self, "lbl_repo_estado"):
+                self.lbl_repo_estado.setText(estado_txt)
+            self._pintar_firmware(self._fw_herramientas)
+        except Exception as exc:
+            if hasattr(self, "lbl_repo_estado"):
+                self.lbl_repo_estado.setText(f"Error cargando índice de firmware: {exc}")
+
+    def _filtrar_firmware_tab(self, texto=""):
+        texto = (texto or "").strip().lower()
+        herramientas = getattr(self, "_fw_herramientas", []) or []
+        if not texto:
+            filtradas = herramientas
+        else:
+            filtradas = []
+            for h in herramientas:
+                blob = " ".join([
+                    str(h.get("nombre", "")),
+                    str(h.get("familia", "")),
+                    str(h.get("carpeta", "")),
+                    str(h.get("sha256", "")),
+                    str(h.get("ruta_relativa", "")),
+                ]).lower()
+                if texto in blob:
+                    filtradas.append(h)
+        self._pintar_firmware(filtradas)
+
+    def _pintar_firmware(self, filas):
+        filas = list(filas or [])
+        self.tab_firmware.setRowCount(len(filas))
+        for i, r in enumerate(filas):
+            nombre = r.get("nombre") or ""
+            familia = r.get("familia") or r.get("carpeta") or ""
+            tam = int(r.get("tamano", 0) or 0)
+            tam_txt = f"{tam / 1024 / 1024:.2f} MB" if tam >= 1024 * 1024 else f"{tam / 1024:.1f} KB"
+            sha = (r.get("sha256") or "")
+            sha_txt = (sha[:16] + "…") if sha else "—"
+            self._llenar_fila(self.tab_firmware, i, [nombre, familia, tam_txt, sha_txt, ""])
+
+            acciones = QWidget()
+            al = QHBoxLayout(acciones)
+            al.setContentsMargins(4, 2, 4, 2)
+            al.setSpacing(6)
+            b_abrir = QPushButton("Abrir carpeta")
+            b_stage = QPushButton("Preparar staging")
+            b_abrir.setCursor(Qt.PointingHandCursor)
+            b_stage.setCursor(Qt.PointingHandCursor)
+            ruta_abs = r.get("ruta_absoluta") or ""
+            carpeta = os.path.dirname(ruta_abs) if ruta_abs else ""
+            b_abrir.clicked.connect(lambda _=False, c=carpeta: self._fw_abrir_carpeta(c))
+            b_stage.clicked.connect(lambda _=False, rr=dict(r): self._fw_preparar_staging(rr))
+            al.addWidget(b_abrir)
+            al.addWidget(b_stage)
+            al.addStretch(1)
+            self.tab_firmware.setCellWidget(i, 4, acciones)
+
+    def _fw_abrir_carpeta(self, carpeta):
+        if not carpeta or not os.path.isdir(carpeta):
+            QMessageBox.warning(self, "Firmware", "No se encontró la carpeta de la herramienta. Verifica que el repositorio esté conectado.")
+            return
+        try:
+            os.startfile(carpeta)
+        except Exception as exc:
+            QMessageBox.warning(self, "Firmware", f"No se pudo abrir la carpeta: {exc}")
+
+    def _fw_preparar_staging(self, herramienta):
+        ruta = (herramienta or {}).get("ruta_absoluta") or ""
+        nombre = (herramienta or {}).get("nombre") or "herramienta"
+        if not ruta or not os.path.isfile(ruta):
+            QMessageBox.warning(self, "Firmware", "No se encontró el archivo. Conecta el repositorio y vuelve a intentar.")
+            return
+        try:
+            caso_id = "caso_" + __import__("time").strftime("%Y%m%d_%H%M%S")
+            reg = repositorio.preparar_staging(caso_id, [ruta])
+            carpeta = reg.get("carpeta") or ""
+            sha = ""
+            archivos = reg.get("archivos") or []
+            if archivos:
+                sha = ((archivos[0].get("sha256") or "")[:16] + "…")
+            QMessageBox.information(
+                self, "Staging preparado",
+                f"Herramienta: {nombre}\nCarpeta de staging: {carpeta}\nSHA-256: {sha}\n\nModo seguro: no se ejecutó ningún programa."
+            )
+            if carpeta and os.path.isdir(carpeta):
+                os.startfile(carpeta)
+        except Exception as exc:
+            QMessageBox.warning(self, "Firmware", f"No se pudo preparar staging: {exc}")
+
+    def _reescanear_firmware(self):
+        try:
+            repo = repositorio.cargar_repo_anclado()
+            if not repo or not repo.get("ruta") or not os.path.isdir(repo.get("ruta", "")):
+                QMessageBox.warning(
+                    self, "Firmware",
+                    "No hay repositorio anclado/disponible.\n\nConecta la unidad que contiene el repositorio y asegúrate de que exista el marcador .bdsolutions_root en la raíz."
+                )
+                return
+            QApplication.setOverrideCursor(Qt.WaitCursor)
+            herramientas, mapeos = indice.escanear_repositorio(repo["ruta"])
+            indice.guardar_indice(herramientas, mapeos)
+            QApplication.restoreCursor()
+            self._cargar_firmware_tab()
+            QMessageBox.information(self, "Firmware", f"Índice actualizado con éxito. {len(herramientas)} herramientas encontradas.")
+        except Exception as exc:
+            try:
+                QApplication.restoreOverrideCursor()
+            except Exception:
+                pass
+            QMessageBox.critical(self, "Firmware", f"Error al escanear repositorio: {exc}")
+
+    def _tab_marcas(self):
+        """Catálogo visual de marcas (Fase 4)."""
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        lay.setContentsMargins(12, 12, 12, 12)
+        lay.setSpacing(8)
+
+        titulo = QLabel("Catálogo de marcas")
+        titulo.setObjectName("section_title")
+        lay.addWidget(titulo)
+
+        self.lbl_marcas_resumen = QLabel("")
+        self.lbl_marcas_resumen.setWordWrap(True)
+        lay.addWidget(self.lbl_marcas_resumen)
+
+        barra = QHBoxLayout()
+        barra.addWidget(QLabel(self.t("label.buscar") if hasattr(self, "t") else "Buscar:"))
+        self.txt_busca_marca = QLineEdit()
+        self.txt_busca_marca.setPlaceholderText("Marca, país, tipo o web...")
+        self.txt_busca_marca.setClearButtonEnabled(True)
+        self.txt_busca_marca.textChanged.connect(self._filtrar_marcas_tab)
+        barra.addWidget(self.txt_busca_marca, 1)
+        lay.addLayout(barra)
+
+        self.tab_marcas.setColumnCount(4)
+        self.tab_marcas.setHorizontalHeaderLabels([
+            self.t("tab.marca"), self.t("tab.pais"), self.t("tab.sitio"), self.t("tab.confiabilidad")
+        ])
+        self.tab_marcas.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.tab_marcas.verticalHeader().setVisible(False)
+        self.tab_marcas.setAlternatingRowColors(False)
+        self.tab_marcas.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.tab_marcas.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.tab_marcas.setWordWrap(True)
+        lay.addWidget(self.tab_marcas, 1)
+
+        nota = QLabel("Las marcas se cargan desde la base de datos y se enriquecen con el catálogo local (sin modificar la BD).")
+        nota.setWordWrap(True)
+        nota.setObjectName("muted")
+        lay.addWidget(nota)
         return w
 
     def _tab_herramientas(self):
@@ -2314,13 +2575,11 @@ class MainWindow(QMainWindow):
         lay.setSpacing(8)
 
         titulo = QLabel("\U0001f6e0  Herramientas USB y MicroSD")
-        titulo.setStyleSheet("font-size:18px; font-weight:bold;")
+        titulo.setObjectName("section_title")
         lay.addWidget(titulo)
-        pista = QLabel("MPTools, utilidades de diagnostico y de gestion. En el "
-                       "menu Ayuda puedes comprobar sus versiones contra la web "
-                       "y agregar las que falten.")
+        pista = QLabel("MPTools, utilidades de diagnóstico y de gestión. Desde Ayuda puedes comprobar versiones y mantener el catálogo actualizado.")
         pista.setWordWrap(True)
-        pista.setStyleSheet("color:%s;" % TEMAS[self.tema].get("muted", "#5f7a63"))
+        pista.setObjectName("muted")
         lay.addWidget(pista)
 
         barra = QHBoxLayout()
@@ -2352,7 +2611,7 @@ class MainWindow(QMainWindow):
         for i, ancho in enumerate((220, 90, 110, 420, 90, 170)):
             self.tab_herr.setColumnWidth(i, ancho)
         self.tab_herr.verticalHeader().setVisible(False)
-        self.tab_herr.setAlternatingRowColors(True)
+        self.tab_herr.setAlternatingRowColors(False)
         self.tab_herr.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.tab_herr.setSelectionMode(QAbstractItemView.SingleSelection)
         self.tab_herr.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -3097,13 +3356,11 @@ class MainWindow(QMainWindow):
         lay.setSpacing(8)
 
         titulo = QLabel("\U0001f4a1  Tips contra la escritura protegida")
-        titulo.setStyleSheet("font-size:18px; font-weight:bold;")
+        titulo.setObjectName("section_title")
         lay.addWidget(titulo)
-        pista = QLabel("Guia por familia de controlador con los casos reales de "
-                       "tu base de datos: efectividad y herramienta que mas te "
-                       "ha funcionado.")
+        pista = QLabel("Guía por familia de controlador con casos reales de tu base de datos: efectividad y herramienta más recomendada.")
         pista.setWordWrap(True)
-        pista.setStyleSheet("color:%s;" % TEMAS[self.tema].get("muted", "#5f7a63"))
+        pista.setObjectName("muted")
         lay.addWidget(pista)
 
         barra = QHBoxLayout()
@@ -3186,10 +3443,10 @@ class MainWindow(QMainWindow):
         fila1 = QHBoxLayout()
         fila1.setSpacing(10)
         for key, etiqueta, color in (
-                ("total", "Casos registrados", "#1f6feb"),
+                ("total", "Casos registrados", "#46D97D"),
                 ("reparado", "Reparados", "#16a34a"),
-                ("proceso", "En proceso", "#d97706"),
-                ("efectividad", "Efectividad global", "#0e7490")):
+                ("proceso", "En proceso", "#E0A438"),
+                ("efectividad", "Efectividad global", "#5AA9E6")):
             tarjeta = TarjetaKPI(etiqueta, color)
             fila1.addWidget(tarjeta)
             self.tarjetas[key] = tarjeta
@@ -3198,10 +3455,10 @@ class MainWindow(QMainWindow):
         fila2 = QHBoxLayout()
         fila2.setSpacing(10)
         for key, etiqueta, color in (
-                ("controladores", "Controladores", "#7c3aed"),
-                ("marcas", "Marcas", "#0891b2"),
-                ("herramientas", "Herramientas", "#be185d"),
-                ("clientes", "Clientes", "#65a30d")):
+                ("controladores", "Controladores", "#35C46B"),
+                ("marcas", "Marcas", "#46D97D"),
+                ("herramientas", "Herramientas", "#5AA9E6"),
+                ("clientes", "Clientes", "#E0A438")):
             tarjeta = TarjetaKPI(etiqueta, color, compacta=True)
             fila2.addWidget(tarjeta)
             self.tarjetas[key] = tarjeta
@@ -3226,6 +3483,48 @@ class MainWindow(QMainWindow):
                 grid.addWidget(g, f, c)
             self.graficas[key] = g
         lay.addLayout(grid)
+
+        # Ranking por controlador (Wilson 95%)
+        box_rank = QFrame()
+        box_rank.setObjectName("tarjeta_kpi")
+        rank_lay = QVBoxLayout(box_rank)
+        rank_lay.setContentsMargins(12, 12, 12, 12)
+        rank_lay.setSpacing(8)
+        lbl_rank = QLabel("Ranking recomendado por controlador (Wilson 95%)")
+        lbl_rank.setStyleSheet("font-size:14px; font-weight:bold;")
+        rank_lay.addWidget(lbl_rank)
+        self.lbl_ranking_nota = QLabel(
+            "Se calcula con casos concluidos (Reparado + No reparado). "
+            "En proceso no cuenta. Mínimo 5 casos para recomendar con confianza.")
+        self.lbl_ranking_nota.setWordWrap(True)
+        self.lbl_ranking_nota.setObjectName("muted")
+        rank_lay.addWidget(self.lbl_ranking_nota)
+
+        filtros = QHBoxLayout()
+        filtros.addWidget(QLabel("Controlador:"))
+        self.cb_ranking_ctrl = QComboBox()
+        self.cb_ranking_ctrl.setMinimumWidth(260)
+        self.cb_ranking_ctrl.addItem("Todos (mejor por controlador)", "")
+        self.cb_ranking_ctrl.currentIndexChanged.connect(self._refrescar_ranking_herramientas)
+        ui_tema.estilizar_popup_combo(self.cb_ranking_ctrl, self.tema)
+        filtros.addWidget(self.cb_ranking_ctrl)
+        filtros.addStretch(1)
+        rank_lay.addLayout(filtros)
+
+        self.tab_ranking = QTableWidget(0, 7)
+        self.tab_ranking.setHorizontalHeaderLabels([
+            "Controlador", "Herramienta recomendada", "Tasa éxito",
+            "Score Wilson", "Casos concluidos", "Reparados/No reparados", "Confianza"
+        ])
+        self.tab_ranking.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.tab_ranking.verticalHeader().setVisible(False)
+        self.tab_ranking.setAlternatingRowColors(False)
+        self.tab_ranking.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.tab_ranking.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.tab_ranking.setMinimumHeight(220)
+        rank_lay.addWidget(self.tab_ranking)
+        lay.addWidget(box_rank)
+
         lay.addStretch(1)
         scroll.setWidget(cont)
         return scroll
@@ -3248,15 +3547,48 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             QMessageBox.warning(self, "Base de datos", str(exc))
 
+    def _filtrar_marcas_tab(self, _texto=None):
+        texto = self.txt_busca_marca.text() if hasattr(self, "txt_busca_marca") else ""
+        filas = marcas.filtrar_marcas(getattr(self, "_marcas_enriquecidas", []), texto)
+        self._pintar_marcas(filas)
+
+    def _pintar_marcas(self, filas):
+        filas = filas or []
+        self.tab_marcas.setRowCount(len(filas))
+        for i, r in enumerate(filas):
+            conf = int(r.get("confiabilidad") or 0)
+            conf = max(0, min(5, conf))
+            vals = [
+                r.get("nombre") or "",
+                r.get("pais_origen") or "",
+                r.get("sitio_web") or "",
+                "\u2605" * conf + "\u2606" * (5 - conf),
+            ]
+            self._llenar_fila(self.tab_marcas, i, vals)
+            tip = r.get("tipo") or ""
+            if r.get("solo_catalogo"):
+                tip = (tip + " · " if tip else "") + "Referencia de catálogo (no registrada en BD)"
+            elif r.get("en_catalogo"):
+                tip = (tip + " · " if tip else "") + "En catálogo"
+            if tip:
+                for j in range(4):
+                    item = self.tab_marcas.item(i, j)
+                    if item:
+                        item.setToolTip(tip)
+        if hasattr(self, "lbl_marcas_resumen"):
+            total = len(getattr(self, "_marcas_enriquecidas", []))
+            mostradas = len(filas)
+            en_bd = sum(1 for r in getattr(self, "_marcas_enriquecidas", []) if not r.get("solo_catalogo"))
+            self.lbl_marcas_resumen.setText(
+                f"Mostrando {mostradas} de {total} marcas (en BD: {en_bd}).")
+
     def cargar_tablas_aux(self):
         try:
-            marcas = self.db.list_marcas()
-            self.tab_marcas.setRowCount(len(marcas))
-            for i, r in enumerate(marcas):
-                conf = r["confiabilidad"] or 0
-                vals = [r["nombre"], r["pais_origen"] or "", r["sitio_web"] or "",
-                        "\u2605" * conf + "\u2606" * (5 - conf)]
-                self._llenar_fila(self.tab_marcas, i, vals)
+            marcas_bd = self.db.list_marcas()
+            self._marcas_enriquecidas = marcas.enriquecer_marcas_bd(marcas_bd, incluir_catalogo=False)
+            self._pintar_marcas(self._marcas_enriquecidas)
+            if hasattr(self, "txt_busca_marca") and self.txt_busca_marca.text().strip():
+                self._filtrar_marcas_tab(self.txt_busca_marca.text())
             self._herr_filas = self.db.list_herramientas()
             self.pintar_herr()
         except Exception as exc:
@@ -3316,8 +3648,124 @@ class MainWindow(QMainWindow):
                 [(str(c)[:36], n, "#7c3aed") for c, n in self.db.por_capacidad(10)])
             g["mes"].set_datos([(m, n, "#0891b2")
                                 for m, n in self.db.por_mes()[-12:]])
+            self._cargar_ranking_herramientas()
         except Exception as exc:
             QMessageBox.warning(self, idioma.t("estadisticas.titulo"), str(exc))
+
+    def _cargar_ranking_herramientas(self):
+        if not hasattr(self, "cb_ranking_ctrl") or not hasattr(self, "tab_ranking"):
+            return
+        try:
+            filas = self.db.filas_ranking_herramientas()
+        except Exception:
+            filas = []
+        self._ranking_filas_cache = filas
+        vistos = set()
+        opciones = []
+        for r in filas:
+            c = (r.get("controlador") or "").strip()
+            k = c.lower()
+            if c and k not in vistos:
+                vistos.add(k)
+                opciones.append(c)
+        opciones.sort(key=lambda x: x.lower())
+        cb = self.cb_ranking_ctrl
+        actual = cb.currentData() if cb.count() else ""
+        cb.blockSignals(True)
+        cb.clear()
+        cb.addItem("Todos (mejor por controlador)", "")
+        for c in opciones:
+            cb.addItem(c, c)
+        idx = 0
+        if actual:
+            for i in range(cb.count()):
+                if str(cb.itemData(i) or "").strip().lower() == str(actual).strip().lower():
+                    idx = i
+                    break
+        cb.setCurrentIndex(idx)
+        cb.blockSignals(False)
+        self._refrescar_ranking_herramientas()
+
+    def _refrescar_ranking_herramientas(self, *_args):
+        if not hasattr(self, "tab_ranking"):
+            return
+        filas = getattr(self, "_ranking_filas_cache", None)
+        if filas is None:
+            try:
+                filas = self.db.filas_ranking_herramientas()
+                self._ranking_filas_cache = filas
+            except Exception:
+                filas = []
+        ctrl = ""
+        if hasattr(self, "cb_ranking_ctrl"):
+            ctrl = str(self.cb_ranking_ctrl.currentData() or "").strip()
+        try:
+            if ctrl:
+                items = ranking.ranking_por_controlador(filas, controlador=ctrl, minimo=ranking.MIN_CASOS)
+            else:
+                items = ranking.mejor_por_controlador(filas, minimo=ranking.MIN_CASOS)
+        except Exception:
+            items = []
+
+        self.tab_ranking.setRowCount(len(items))
+        for i, it in enumerate(items):
+            tasa = f"{it['tasa_exito'] * 100:.0f}%"
+            wilson = f"{it['wilson'] * 100:.0f}%"
+            concluidos = str(it.get("total_concluido", 0))
+            rn = f"{it.get('reparado', 0)}/{it.get('no_reparado', 0)}"
+            conf = it.get("confianza", "baja")
+            conf_txt = {"alta": "Alta", "media": "Media", "baja": "Baja (pocos casos)"}.get(conf, conf)
+            vals = [
+                it.get("controlador") or "-",
+                it.get("herramienta") or "-",
+                tasa,
+                wilson,
+                concluidos,
+                rn,
+                conf_txt,
+            ]
+            self._llenar_fila(self.tab_ranking, i, vals)
+
+            color = None
+            if it.get("suficiente_muestra"):
+                if it["wilson"] >= 0.60:
+                    color = QColor("#dcfce7") if self.tema == "claro" else QColor("#1b4332")
+                elif it["wilson"] >= 0.35:
+                    color = QColor("#fef9c3") if self.tema == "claro" else QColor("#4a3c1b")
+                else:
+                    color = QColor("#fee2e2") if self.tema == "claro" else QColor("#4a1a1a")
+            else:
+                color = QColor("#f3f4f6") if self.tema == "claro" else QColor("#2d2d2d")
+            for j in range(7):
+                item = self.tab_ranking.item(i, j)
+                if item and color is not None:
+                    item.setBackground(color)
+                    # Texto legible en dark (fondos tintados oscuros) y en claro.
+                    item.setForeground(QColor("#E9F2EC") if self.tema != "claro" else QColor("#1B1F1C"))
+
+            muestra = "suficiente" if it.get("suficiente_muestra") else "insuficiente (mín. 5 concluidos)"
+            tip = (
+                f"Controlador: {it.get('controlador') or '-'}\n"
+                f"Herramienta: {it.get('herramienta') or '-'}\n"
+                f"Reparados: {it.get('reparado', 0)} | No reparados: {it.get('no_reparado', 0)} | En proceso: {it.get('en_proceso', 0)}\n"
+                f"Tasa simple: {tasa} | Wilson 95%: {wilson}\n"
+                f"Muestra: {muestra}"
+            )
+            for j in range(7):
+                item = self.tab_ranking.item(i, j)
+                if item:
+                    item.setToolTip(tip)
+
+        if hasattr(self, "lbl_ranking_nota"):
+            base = (
+                "Se calcula con casos concluidos (Reparado + No reparado). "
+                "En proceso no cuenta. Mínimo 5 casos para recomendar con confianza."
+            )
+            if ctrl:
+                base += f" Mostrando: {ctrl}."
+            else:
+                base += " Mostrando: mejor opción por controlador."
+            self.lbl_ranking_nota.setText(base)
 
     def ordenar(self, col):
         clave = COLS[col][0]
@@ -3352,19 +3800,25 @@ class MainWindow(QMainWindow):
         negrita = QFont("Segoe UI", 9, QFont.Bold)
         centro = Qt.AlignCenter
         for i, r in enumerate(self.rows):
+            est_style = estilo_estado(r.get("estado"))
+            row_bg = QColor(est_style[2] or "#111A14")
+            fg_normal = QColor(TEMAS[self.tema]["fg"])
             for j, (col, _, _) in enumerate(COLS):
                 item = QTableWidgetItem(str(r.get(col) or ""))
+                # Fondo y texto siempre explicitos: la fila nunca queda clara
+                # ni sin contraste, tenga o no un estado reconocido.
+                item.setBackground(row_bg)
+                item.setForeground(fg_normal)
                 if col == "estado":
-                    estilo = ESTADO_STYLE.get(r.get("estado"))
-                    if estilo:
-                        item.setBackground(QColor(estilo[0]))
-                        item.setForeground(QColor(estilo[1]))
-                        item.setFont(negrita)
-                        item.setTextAlignment(centro)
+                    item.setBackground(QColor(est_style[0]))
+                    item.setForeground(QColor(est_style[1]))
+                    item.setFont(negrita)
+                    item.setTextAlignment(centro)
+                    item.setText(normalizar_estado(r.get("estado")) or str(r.get(col) or ""))
                 elif col == "id":
                     item.setTextAlignment(centro)
                 elif col == "capacidad" and "FALSA" in str(r.get(col) or "").upper():
-                    item.setForeground(QColor("#dc2626"))
+                    item.setForeground(QColor("#E05D5D"))
                     item.setFont(negrita)
                 elif col in ("flash_id_code", "controller_number"):
                     item.setFont(QFont("Consolas", 9))
@@ -3372,10 +3826,17 @@ class MainWindow(QMainWindow):
         if self.rows:
             t.selectRow(0)
         else:
-            self.btn_copiar.setEnabled(False)
+            if hasattr(self, "_accion_copiar"):
+                self._accion_copiar.setEnabled(False)
             self.detail.setHtml(mensaje_html(
                 TEMAS[self.tema],
                 idioma.t("vacio.sin_resultados")))
+
+    def _buscar_global(self, texto):
+        """Busqueda global desde TopBar: sincroniza con filtro de texto."""
+        if hasattr(self, "txt") and self.txt.text() != texto:
+            self.txt.setText(texto)
+            # txt.textChanged ya dispara buscar()
 
     def buscar(self):
         try:
@@ -3465,7 +3926,8 @@ class MainWindow(QMainWindow):
 
     def seleccion_cambio(self):
         row = self.fila_sel()
-        self.btn_copiar.setEnabled(bool(row))
+        if hasattr(self, "_accion_copiar"):
+            self._accion_copiar.setEnabled(bool(row))
         self._accion_copiar.setEnabled(bool(row))
         self.btn_edit.setEnabled(bool(row))
         if row:
@@ -3542,53 +4004,95 @@ class MainWindow(QMainWindow):
 
     # ---------- ayuda (menun Ayuda + F1)
     def _construir_menus(self):
-        """Barra de menus: todo al alcance, con atajos y separadores."""
+        """Menús de acciones (popups propios; el menuBar nativo queda oculto)."""
         barra = self.menuBar()
+        barra.clear()
+        barra.setVisible(False)
+
+        def _menu():
+            m = QMenu(self)
+            # Popup nativo sólido (evita glitches de transparencia/posicionamiento).
+            m.setAttribute(Qt.WA_TranslucentBackground, False)
+            m.setWindowFlags(m.windowFlags() | Qt.Popup)
+            return m
 
         def _accion(menu, texto, ico, slot, atajo=None):
-            acc = menu.addAction(icono(ico, 16), texto)
+            acc = menu.addAction(icono(ico, 16) if ico else QIcon(), texto)
             acc.triggered.connect(slot)
             if atajo:
                 acc.setShortcut(QKeySequence(atajo))
+                acc.setShortcutContext(Qt.WindowShortcut)
+                # Registrar en la ventana: atajos activos aunque el menú sea popup propio.
+                self.addAction(acc)
             self._acciones[texto] = acc
             return acc
 
-        m_sis = barra.addMenu(idioma.t("menu.sistema"))
-        _accion(m_sis, idioma.t("menu.licencia"), "licencia", self.gestionar_licencia)
-        _accion(m_sis, idioma.t("menu.apariencia"), "tema", self.apariencia)
-        _accion(m_sis, idioma.t("menu.cambiar_tema"), "tema", self.cambiar_tema, "F5")
-        _accion(m_sis, idioma.t("menu.comprobar_actualizaciones"),
-                "herramientas", self.comprobar_actualizaciones)
-        m_sis.addSeparator()
-        _accion(m_sis, idioma.t("menu.salir"), None, self.close, "Ctrl+Q")
+        m_inicio = _menu()
+        _accion(m_inicio, idioma.t("btn.nuevo_caso"), "agregar", self.agregar, "Ctrl+N")
+        _accion(m_inicio, idioma.t("btn.buscar"), "buscar", self.buscar, "Ctrl+F")
 
-        m_datos = barra.addMenu(idioma.t("menu.datos"))
-        _accion(m_datos, idioma.t("btn.buscar"), "buscar", self.buscar, "Ctrl+F")
-        _accion(m_datos, idioma.t("label.limpiar_filtros"), "limpiar", self.limpiar, "Ctrl+L")
-        _accion(m_datos, idioma.t("btn.buscar_flash_id"), "flash", self.buscar_flash,
-                "Ctrl+D")
+        m_reparar = _menu()
+        _accion(m_reparar, idioma.t("btn.nuevo_caso"), "agregar", self.agregar, "Ctrl+N")
+        _accion(m_reparar, idioma.t("btn.editar"), "editar", self.editar, "F2")
+        _accion(m_reparar, idioma.t("btn.importar_txt"), "importar", self.importar_txt, "Ctrl+I")
 
-        m_reg = barra.addMenu(idioma.t("menu.registrar"))
-        _accion(m_reg, idioma.t("btn.nuevo_caso"), "agregar", self.agregar, "Ctrl+N")
-        _accion(m_reg, idioma.t("btn.editar"), "editar", self.editar, "F2")
-        _accion(m_reg, idioma.t("btn.importar_txt"), "importar", self.importar_txt, "Ctrl+I")
+        m_db = _menu()
+        _accion(m_db, idioma.t("btn.buscar"), "buscar", self.buscar, "Ctrl+F")
+        _accion(m_db, idioma.t("label.limpiar_filtros"), "limpiar", self.limpiar, "Ctrl+L")
+        _accion(m_db, idioma.t("btn.buscar_flash_id"), "flash", self.buscar_flash, "Ctrl+D")
 
-        m_exp = barra.addMenu(idioma.t("menu.exportar"))
-        _accion(m_exp, idioma.t("btn.exportar_csv"), "csv", self.exportar, "Ctrl+E")
-        _accion(m_exp, idioma.t("btn.exportar_excel"), "xlsx", self.exportar_xlsx,
+        m_firmware = _menu()
+        _accion(m_firmware, idioma.t("btn.buscar_flash_id"), "flash", self.buscar_flash, "Ctrl+D")
+        _accion(m_firmware, idioma.t("btn.copia_bd"), "bd", self.exportar_bd)
+
+        m_informes = _menu()
+        _accion(m_informes, idioma.t("btn.exportar_csv"), "csv", self.exportar, "Ctrl+E")
+        _accion(m_informes, idioma.t("btn.exportar_excel"), "xlsx", self.exportar_xlsx,
                 "Ctrl+Shift+E")
-        _accion(m_exp, idioma.t("btn.informe_pdf"), "pdf", self.informe_pdf, "Ctrl+P")
-        m_exp.addSeparator()
-        _accion(m_exp, idioma.t("btn.copiar_ficha"), "copiar", self.copiar_ficha)
-        _accion(m_exp, idioma.t("btn.copia_bd"), "bd", self.exportar_bd)
+        _accion(m_informes, idioma.t("btn.informe_pdf"), "pdf", self.informe_pdf, "Ctrl+P")
+        m_informes.addSeparator()
+        _accion(m_informes, idioma.t("btn.copiar_ficha"), "copiar", self.copiar_ficha)
 
-        m_ayuda = barra.addMenu(idioma.t("menu.ayuda"))
+        m_ajustes = _menu()
+        _accion(m_ajustes, idioma.t("menu.apariencia"), "tema", self.apariencia)
+        _accion(m_ajustes, idioma.t("menu.cambiar_tema"), "tema", self.cambiar_tema, "F5")
+        _accion(m_ajustes, idioma.t("menu.comprobar_actualizaciones"),
+                "herramientas", self.comprobar_actualizaciones)
+        m_ajustes.addSeparator()
+        _accion(m_ajustes, idioma.t("menu.salir"), None, self.close, "Ctrl+Q")
+
+        m_ayuda = _menu()
         _accion(m_ayuda, idioma.t("tour.titulo"), "tips", self.mostrar_tour)
         _accion(m_ayuda, idioma.t("btn.ayuda"), "tips", self.ayuda, "F1")
         m_ayuda.addSeparator()
         _accion(m_ayuda, idioma.t("btn.acerca_de"), "logo", self.acerca_de)
+        _accion(m_ayuda, idioma.t("menu.licencia"), "licencia", self.gestionar_licencia)
 
-        self._accion_copiar = self._acciones["Copiar ficha"]
+        self._accion_copiar = self._acciones.get("Copiar ficha") or self._acciones.get(idioma.t("btn.copiar_ficha"))
+        self._menus_icono = {
+            "inicio": m_inicio,
+            "reparar": m_reparar,
+            "base_datos": m_db,
+            "firmware": m_firmware,
+            "informes": m_informes,
+            "ajustes": m_ajustes,
+            "ayuda": m_ayuda,
+        }
+
+    def _construir_menus_icono(self):
+        """Conecta los iconos superiores izquierdos a menús desplegables."""
+        topbar = getattr(self, "topbar", None)
+        menus = getattr(self, "_menus_icono", {})
+        if not topbar or not menus:
+            return
+        for clave, boton in getattr(topbar, "menu_buttons", {}).items():
+            menu = menus.get(clave)
+            if menu is None:
+                continue
+            boton.setPopupMode(QToolButton.InstantPopup)
+            boton.setMenu(menu)
+            boton.setToolButtonStyle(Qt.ToolButtonIconOnly)
+            boton.setArrowType(Qt.NoArrow)
 
     def ayuda(self, inicial=False):
         datos = info_licencia()
@@ -3686,13 +4190,29 @@ class MainWindow(QMainWindow):
         super().closeEvent(evento)
 
     def _pintar_licencia(self):
-        mapa = ((self.btn_import, "txt", "Importar"),
-                (self.btn_export, "csv", "Exportar"),
-                (self.btn_xlsx, "xlsx", "Exportar a Excel"),
-                (self.btn_pdf, "pdf", "Informe PDF"),
-                (self.btn_bd, "bd", "Copia de seguridad"))
-        for b, funcion, texto in mapa:
-            b.setText(("\U0001f512  " + texto) if licencia.requiere(funcion) else texto)
+        # Actualiza tooltips de la toolbar visible y acciones de menú (sin botones huérfanos).
+        mapa_btn = (
+            (getattr(self, "btn_import", None), "txt", self.t("btn.importar")),
+            (getattr(self, "btn_export", None), "csv", self.t("btn.exportar")),
+        )
+        for b, funcion, texto in mapa_btn:
+            if b is None:
+                continue
+            bloqueado = licencia.requiere(funcion)
+            b.setToolTip(("🔒 " + texto) if bloqueado else texto)
+        mapa_acc = (
+            ("Importar TXT", "txt"),
+            ("Exportar CSV", "csv"),
+            ("Exportar a Excel", "xlsx"),
+            ("Informe PDF", "pdf"),
+            ("Copia de BD", "bd"),
+        )
+        acciones = getattr(self, "_acciones", {})
+        for nombre, funcion in mapa_acc:
+            acc = acciones.get(nombre)
+            if acc is None:
+                continue
+            acc.setText(("🔒 " + nombre) if licencia.requiere(funcion) else nombre)
 
     # ---------- clientes
     def _tab_clientes(self):
@@ -3702,10 +4222,9 @@ class MainWindow(QMainWindow):
         lay.setSpacing(10)
 
         titulo = QLabel("\U0001f464  Clientes que traen memorias a reparar")
-        titulo.setStyleSheet("font-size:18px; font-weight:bold;")
+        titulo.setObjectName("section_title")
         lay.addWidget(titulo)
-        pista = QLabel("La marca de la memoria se toma de las marcas registradas en la "
-                       "base de datos; el caso atendido se enlaza con la tabla soluciones.")
+        pista = QLabel("La marca de la memoria se toma de las marcas registradas en la base de datos; el caso atendido se enlaza con la solución correspondiente.")
         pista.setStyleSheet("color:%s;" % color_pista())
         pista.setWordWrap(True)
         lay.addWidget(pista)
@@ -3744,7 +4263,7 @@ class MainWindow(QMainWindow):
         for i, (_, _, ancho) in enumerate(COLS_CLIENTE):
             t.setColumnWidth(i, ancho)
         t.verticalHeader().setVisible(False)
-        t.setAlternatingRowColors(True)
+        t.setAlternatingRowColors(False)
         t.setSelectionBehavior(QAbstractItemView.SelectRows)
         t.setSelectionMode(QAbstractItemView.SingleSelection)
         t.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -3987,13 +4506,16 @@ class MainWindow(QMainWindow):
 
     # ---------- tema y resumen
     def _hoja_estilos(self):
-        return preferencias.qss_escala(TEMAS[self.tema]["qss"], self.escala)
+        # Hoja 2026 (ui_tema) ya escala fuentes internamente.
+        return ui_tema.qss(self.tema, self.escala)
 
     def aplicar_tema(self, nombre=None):
         """Aplica un tema concreto y repinta lo que no usa la hoja global."""
-        self.tema = "claro" if nombre == "claro" else "oscuro"
+        # Modo oscuro forzado para consistencia visual y legibilidad
+        self.tema = "oscuro"
         TEMA_ACTUAL[0] = self.tema
         QApplication.instance().setStyleSheet(self._hoja_estilos())
+        ui_tema.instalar_popups_combo()
         row = self.fila_sel()
         if row:
             self.detail.setHtml(ficha_html(row, TEMAS[self.tema]))
@@ -4006,14 +4528,26 @@ class MainWindow(QMainWindow):
         self._pintar_caja_chat()
         self.pintar_chat()
         if hasattr(self, "lbl_res"):
-            self.lbl_res.setStyleSheet(
-                "color:%s;" % TEMAS[self.tema].get("muted"))
+            self.lbl_res.setObjectName("muted")
+            try:
+                self.lbl_res.style().unpolish(self.lbl_res)
+                self.lbl_res.style().polish(self.lbl_res)
+            except Exception:
+                pass
         self._pintar_adjuntos()
+        self._aplicar_tema_shell()
+        if hasattr(self, "tab_ranking") and hasattr(self, "_refrescar_ranking_herramientas"):
+            try:
+                self._refrescar_ranking_herramientas()
+            except Exception:
+                pass
 
     def cambiar_tema(self):
-        self.aplicar_tema("claro" if self.tema == "oscuro" else "oscuro")
+        # Tema oscuro fijado por diseño de la app.
+        self.aplicar_tema("oscuro")
         self._guardar_diseno()
-        self.status.showMessage("  Tema %s" % self.tema, 2500)
+        if hasattr(self, 'status'):
+            self.status.showMessage("  Tema oscuro activo", 2500)
 
     # ---------- apariencia: escala, densidad, columnas y diseno guardado
     def aplicar_escala(self, escala=None):
@@ -4027,6 +4561,7 @@ class MainWindow(QMainWindow):
         for g in getattr(self, "graficas", {}).values():
             g.set_tema(TEMAS[self.tema])
         self.pintar_chat()
+        self._aplicar_tema_shell()
         self.status.showMessage("  Letra al %d %%" % self.escala, 2500)
 
     def _aplicar_densidad(self):
@@ -4101,6 +4636,27 @@ class MainWindow(QMainWindow):
                         and pantalla.top() - 40 <= y <= pantalla.bottom() - 80):
                     self.setGeometry(x, y, ancho, alto)
 
+
+    def _aplicar_tema_shell(self):
+        """Sincroniza TopBar/Rail/Paleta con el tema y escala actuales."""
+        if hasattr(self, "topbar") and hasattr(self.topbar, "set_tema"):
+            self.topbar.set_tema(self.tema, self.escala)
+        if hasattr(self, "rail") and hasattr(self.rail, "set_tema"):
+            self.rail.set_tema(self.tema, self.escala)
+        if hasattr(self, "paleta") and hasattr(self.paleta, "tema"):
+            self.paleta.tema = self.tema
+            self.paleta.escala = self.escala
+            if hasattr(self.paleta, "_aplicar_qss"):
+                try:
+                    self.paleta._aplicar_qss()
+                except Exception:
+                    pass
+        self._actualizar_estado_version()
+    def _actualizar_estado_version(self):
+        if hasattr(self, "lbl_estado_version"):
+            tema_nombre = "Oscuro" if self.tema == "oscuro" else "Claro"
+            self.lbl_estado_version.setText(f"v{APP_VERSION}  ·  {tema_nombre}")
+
     def _guardar_diseno(self):
         try:
             geo = self.geometry()
@@ -4121,20 +4677,14 @@ class MainWindow(QMainWindow):
 
     def apariencia(self):
         dialogo = AparienciaDialog(
-            self, self.tema, self.escala, self.densidad, self.idioma,
+            self, self.tema, self.escala, self.densidad,
             al_aplicar=self._aplicar_apariencia,
-            al_idioma=self._aplicar_idioma_dialogo,
             al_columnas=self.ajustar_columnas,
             al_reset=self.restaurar_diseno)
         dialogo.exec_()
 
-    def _aplicar_idioma_dialogo(self, codigo):
-        idioma.establecer_idioma(codigo)
-
-    def _aplicar_apariencia(self, tema, escala, densidad, idioma_codigo):
+    def _aplicar_apariencia(self, tema, escala, densidad):
         self.densidad = densidad if densidad in ("comoda", "compacta") else "comoda"
-        if idioma_codigo != self.idioma:
-            idioma.establecer_idioma(idioma_codigo)
         if tema != self.tema:
             self.aplicar_tema(tema)
         self.aplicar_escala(escala)
@@ -4271,7 +4821,7 @@ def generar_informe_pdf(row, ruta, tema):
     return ruta
 
 def excepthook(tipo, valor, tb):
-    """Guarda la excepcion en BDRepairUSB.log y avisa en pantalla.
+    """Guarda la excepción en BDSolutionsUSB.log y avisa en pantalla.
 
     Sin esta funcion PyQt5 aborta el proceso (0xC0000409) y, en la version
     empaquetada con --windowed, el usuario no ve nada.

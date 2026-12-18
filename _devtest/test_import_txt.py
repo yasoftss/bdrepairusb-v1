@@ -249,8 +249,13 @@ check(rcg["controlador"] == "Alcor Micro",
       "controlador desde Controller Vendor (got %r)" % rcg["controlador"])
 check(rcg["controller_number"].startswith("AU6989SN-GT"),
       "part-number con alias (got %r)" % rcg["controller_number"])
-check(rcg["flash_id_code"].startswith("45DE98927257"),
-      "flash intacto con = en el valor (got %r)" % rcg["flash_id_code"][:30])
+check(rcg["vid"] == "058F", "VID extraido de USB Device ID (got %r)" % rcg["vid"])
+check(rcg["pid"] == "1234", "PID extraido de USB Device ID (got %r)" % rcg["pid"])
+check(rcg["flash_id_code"] == "45DE98927257",
+      "flash_id_code limpio solo codigo (got %r)" % rcg["flash_id_code"])
+check(rcg["flash_ide_name"] == "SanDisk SDTNRCAMA-008G",
+      "nombre NAND extraido (got %r)" % rcg["flash_ide_name"])
+check(rcg.get("capacidad") == "8GB", "capacidad extraida (got %r)" % rcg.get("capacidad"))
 check("Solucionado" in rcg["observaciones"]
       and "Nota de 8 Gb" in rcg["observaciones"],
       "relato inicial y nota en observaciones")
@@ -297,6 +302,24 @@ check(nucleo._par_linea("USB Device ID: VID = 058F PID = 1234")
       == ("usb_device_id", "VID = 058F PID = 1234"),
       "VID/PID no rompe la clave")
 check(nucleo._par_linea("linea suelta") == (None, None), "sin separador")
+
+# ---------------------------------------------------------- VID/PID y limpieza Flash ID
+check(nucleo.extraer_vid_pid("USB Device ID: VID = 058F PID = 1234")
+      == ("058F", "1234"), "extraer VID/PID con espacios")
+check(nucleo.extraer_vid_pid("VID_0951&PID_1666") == ("0951", "1666"),
+      "extraer VID/PID con guion bajo y ampersand")
+check(nucleo.extraer_vid_pid("0951:1666") == ("0951", "1666"),
+      "extraer VID/PID con dos puntos")
+check(nucleo.extraer_vid_pid("sin nada") == ("", ""),
+      "extraer VID/PID sin datos")
+check(nucleo.partir_flash_id("45DE98927257 - SanDisk SDTNRCAMA-008G -> Total Capacity = 8GB")
+      == ("45DE98927257", "SanDisk SDTNRCAMA-008G", "8GB"),
+      "partir Flash ID con nombre y capacidad")
+check(nucleo.partir_flash_id("45DE9493 7657")
+      == ("45DE9493 7657", "", ""),
+      "partir Flash ID solo codigo")
+check(nucleo.partir_flash_id("") == ("", "", ""),
+      "partir Flash ID vacio")
 
 # ---------------------------------------------------------- modo estricto/relajado
 dir_orig = nucleo._dir_datos

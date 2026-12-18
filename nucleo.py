@@ -1,12 +1,12 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-nucleo - logica de datos y textos de BDRepairUSB (sin dependencias de Qt).
+nucleo - Lógica de datos y textos de BDSolutionsUSB (sin dependencias de Qt).
 
 Contiene el acceso a dbusb.db, los tips de proteccion contra escritura por
 familia de controlador y el renderizado de la ficha y de la guia. Tanto la
 app de PyQt5 (app.py) como la de tkinter (app_tk.py) importan este modulo,
-de modo que el texto de los tips y las consultas se mantienen en un solo sitio.
+de modo que la lógica y los textos se mantienen en un solo sitio.
 """
 
 import html
@@ -24,7 +24,7 @@ SOLO_LECTURA = False
 APP_NAME = "BDSolutionsUSB"
 MARCA = "Yasoft Soluciones Seguras"
 MARCA_LARGA = "Desarrollado por " + MARCA
-APP_VERSION = "2.0"
+APP_VERSION = "2.1"
 
 
 def _dir_origen():
@@ -223,10 +223,49 @@ COLS = [
 ]
 
 ESTADO_STYLE = {
-    "Reparado": ("#16a34a", "#ffffff"),
-    "No reparado": ("#dc2626", "#ffffff"),
+    "Reparado": ("#15803d", "#ffffff"),
+    "No reparado": ("#b91c1c", "#ffffff"),
+    "Sin reparar": ("#b91c1c", "#ffffff"),
     "En proceso": ("#d97706", "#ffffff"),
 }
+
+# Tinte suave para filas completas (modo oscuro): legible con texto claro.
+ESTADO_ROW_BG = {
+    "Reparado": "#14301E",
+    "No reparado": "#301616",
+    "Sin reparar": "#301616",
+    "En proceso": "#2C2412",
+}
+
+# Estado vacio/desconocido: fila y badge neutros (siempre oscuros y legibles).
+ESTADO_NEUTRO = ("#475569", "#ffffff")
+ESTADO_ROW_BG_NEUTRO = "#111A14"
+
+
+def normalizar_estado(valor):
+    t = str(valor or "").strip().lower()
+    if not t:
+        return ""
+    if "proceso" in t:
+        return "En proceso"
+    if "no repar" in t or "sin repar" in t or t in ("malo", "dañado", "danado"):
+        return "No reparado"
+    if "repar" in t or t in ("ok", "listo", "funciona"):
+        return "Reparado"
+    return str(valor or "").strip()
+
+
+def estilo_estado(valor):
+    """(bg_badge, fg_badge, bg_fila) para un estado normalizado.
+
+    Nunca devuelve None: los estados vacios/desconocidos usan tono neutro
+    oscuro, de modo que la fila siempre tiene fondo y texto legibles.
+    """
+    est = normalizar_estado(valor)
+    badge = ESTADO_STYLE.get(est)
+    if not badge:
+        return (ESTADO_NEUTRO[0], ESTADO_NEUTRO[1], ESTADO_ROW_BG_NEUTRO)
+    return (badge[0], badge[1], ESTADO_ROW_BG.get(est, ESTADO_ROW_BG_NEUTRO))
 
 # ------------------------------------------------- Tips por familia
 
@@ -817,6 +856,10 @@ class DB:
                             "UPDATE herramientas SET categoria=? "
                             "WHERE id=? AND (categoria IS NULL OR categoria='')",
                             (cat, rid))
+            cols = {r[1] for r in c.execute("PRAGMA table_info(soluciones)")}
+            nuevas = [n for n in ("vid", "pid") if n not in cols]
+            for n in nuevas:
+                c.execute("ALTER TABLE soluciones ADD COLUMN %s TEXT" % n)
             c.commit()
         return True
 
@@ -1095,12 +1138,13 @@ class DB:
             cur.execute(
                 """INSERT INTO soluciones
                    (marca, capacidad, controlador, controller_number, flash_id_code,
-                    flash_ide_name, herramienta, estado, observaciones)
-                   VALUES (?,?,?,?,?,?,?,?,?)""",
+                    flash_ide_name, herramienta, estado, observaciones, vid, pid)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
                 (data["marca"], data.get("capacidad", ""), data["controlador"],
                  data.get("controller_number", ""), data.get("flash_id_code", ""),
                  data.get("flash_ide_name", ""), data["herramienta"],
-                 data.get("estado", "En proceso"), data.get("observaciones", "")),
+                 data.get("estado", "En proceso"), data.get("observaciones", ""),
+                 data.get("vid", ""), data.get("pid", "")),
             )
             c.commit()
             return cur.lastrowid
@@ -1111,7 +1155,7 @@ class DB:
         """Actualiza campos de una solucion. Devuelve el numero de filas."""
         permitidos = ("marca", "capacidad", "controlador", "controller_number",
                       "flash_id_code", "flash_ide_name", "herramienta",
-                      "fecha_agregado", "observaciones", "estado")
+                      "fecha_agregado", "observaciones", "estado", "vid", "pid")
         cols = [c for c in campos if c in permitidos]
         if not cols:
             raise ValueError("Ningun campo valido que actualizar.")
@@ -1162,8 +1206,8 @@ class DB:
                             """INSERT INTO soluciones
                                (marca, capacidad, controlador, controller_number,
                                 flash_id_code, flash_ide_name, herramienta,
-                                fecha_agregado, observaciones, estado)
-                               VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                                fecha_agregado, observaciones, estado, vid, pid)
+                               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
                             (fila.get("marca"), fila.get("capacidad", ""),
                              fila.get("controlador"),
                              fila.get("controller_number", ""),
@@ -1172,7 +1216,8 @@ class DB:
                              fila.get("herramienta"),
                              fila.get("fecha_agregado", ""),
                              fila.get("observaciones", ""),
-                             fila.get("estado", "En proceso")))
+                             fila.get("estado", "En proceso"),
+                             fila.get("vid", ""), fila.get("pid", "")))
                     except sqlite3.Error as exc:
                         c.rollback()
                         res["errores"].append(
@@ -1260,6 +1305,24 @@ class DB:
             return [(r[0], r[1], ESTADO_STYLE.get(r[0], ("#64748b", "#fff"))[0])
                     for r in cur.fetchall()]
 
+    def filas_ranking_herramientas(self, controlador=""):
+        """Filas mínimas para ranking por controlador/herramienta.
+
+        Devuelve dicts con controlador, herramienta, estado.
+        Si se indica controlador, filtra por coincidencia normalizada.
+        """
+        q = ("SELECT controlador, herramienta, estado FROM soluciones "
+             "WHERE herramienta IS NOT NULL AND TRIM(herramienta) != '' "
+             "AND controlador IS NOT NULL AND TRIM(controlador) != ''")
+        args = []
+        if (controlador or "").strip():
+            q += " AND LOWER(TRIM(controlador)) = LOWER(TRIM(?))"
+            args.append(controlador.strip())
+        with self.connect() as c:
+            cur = c.cursor()
+            cur.execute(q, args)
+            return [dict(r) for r in cur.fetchall()]
+
 
 def clave_capacidad(txt):
     digitos = "".join(ch for ch in txt if ch.isdigit())
@@ -1273,7 +1336,8 @@ def clave_capacidad(txt):
 
 COLUMNAS_TXT = ["marca", "capacidad", "controlador", "controller_number",
                 "flash_id_code", "flash_ide_name", "herramienta",
-                "fecha_agregado", "observaciones", "estado"]
+                "fecha_agregado", "observaciones", "estado",
+                "vid", "pid"]
 OBLIGATORIOS = ("marca", "controlador", "controller_number",
                 "flash_id_code", "herramienta")
 # Datos elementales del ChipGenius que exige el modo estricto de importacion.
@@ -1289,6 +1353,9 @@ _ALIAS_CAMPO = {
     "nand": "flash_id_code", "nand_id": "flash_id_code",
     "id_nand": "flash_id_code", "codigo_flash": "flash_id_code",
     "id_code": "flash_id_code", "flash_code": "flash_id_code",
+    # --- identidad USB (VID / PID)
+    "vid": "vid", "usb_vid": "vid",
+    "pid": "pid", "usb_pid": "pid",
     # --- nombre del chip flash
     "flash_ide": "flash_ide_name", "flash_id_name": "flash_ide_name",
     "nombre_flash": "flash_ide_name", "chip_flash": "flash_ide_name",
@@ -1400,6 +1467,60 @@ def _firma(linea):
     return ""
 
 
+def extraer_vid_pid(texto):
+    """Extrae VID y PID de una linea ChipGenius.
+
+    Acepta:
+      'USB Device ID: VID = 058F PID = 1234'
+      'VID_0951&PID_1666'
+      '0951:1666'
+    Devuelve (vid, pid) en hex mayusculas de 4 digitos o ('', '') si no hay.
+    """
+    s = (texto or "").strip().upper()
+    vid = ""
+    pid = ""
+    m = re.search(r"\bVID[_\s=]*([0-9A-F]{4})\b", s)
+    if m:
+        vid = m.group(1)
+    m = re.search(r"\bPID[_\s=]*([0-9A-F]{4})\b", s)
+    if m:
+        pid = m.group(1)
+    if not vid and not pid:
+        m = re.search(r"\b([0-9A-F]{4}):([0-9A-F]{4})\b", s)
+        if m:
+            vid, pid = m.group(1), m.group(2)
+    return vid, pid
+
+
+def partir_flash_id(texto):
+    """Separa el Flash ID del nombre del NAND y la capacidad declarada.
+
+    '45DE98927257 - SanDisk SDTNRCAMA-008G -> Total Capacity = 8GB'
+      -> ('45DE98927257', 'SanDisk SDTNRCAMA-008G', '8GB')
+    '45DE9493 7657'
+      -> ('45DE9493 7657', '', '')
+    Nunca inventa: si no hay guion ni flecha, devuelve el texto limpio.
+    """
+    s = (texto or "").strip()
+    if not s:
+        return "", "", ""
+    nombre = ""
+    capacidad = ""
+    if "->" in s:
+        s, despues = s.split("->", 1)
+        capacidad = despues.strip()
+        m = re.search(r"(\d+\s*(?:GB|MB|TB))", despues, re.IGNORECASE)
+        if m:
+            capacidad = m.group(1).upper()
+    if "-" in s:
+        codigo, despues2 = s.split("-", 1)
+        codigo = codigo.strip()
+        nombre = despues2.strip()
+    else:
+        codigo = s
+    return codigo, nombre, capacidad
+
+
 def _leer_chipgenius(lineas, estricto=True):
     """Lee un pegado ChipGenius (con o sin relato inicial).
 
@@ -1441,10 +1562,26 @@ def _leer_chipgenius(lineas, estricto=True):
             if linea_ini == 0:
                 linea_ini = i
             continue
+        # usb_device_id trae VID y PID juntos: se extraen aparte
+        if k == "usb_device_id":
+            vid, pid = extraer_vid_pid(v)
+            if vid:
+                fila["vid"] = vid
+            if pid:
+                fila["pid"] = pid
+            continue
         if k in COLUMNAS_TXT:
             if not fila:
                 linea_ini = i
-            fila[k] = v
+            if k == "flash_id_code":
+                codigo, nombre, capacidad = partir_flash_id(v)
+                fila["flash_id_code"] = codigo
+                if nombre and not fila.get("flash_ide_name"):
+                    fila["flash_ide_name"] = nombre
+                if capacidad:
+                    fila.setdefault("capacidad", capacidad)
+            else:
+                fila[k] = v
         # claves desconocidas (Description, Device Type, ...) se ignoran
     cerrar(len(lineas) + 1)
     return registros, errores
@@ -1916,7 +2053,11 @@ def ayuda_texto(lic=None):
 
 def _dir_datos():
     base = os.environ.get("LOCALAPPDATA") or BASE_DIR
-    return os.path.join(base, "BDRepairUSB")
+    nueva = os.path.join(base, "BDSolutionsUSB")
+    vieja = os.path.join(base, "BDRepairUSB")  # compatibilidad legado
+    if os.path.isdir(nueva) or not os.path.isdir(vieja):
+        return nueva
+    return vieja
 
 
 def visto(nombre):
@@ -1955,7 +2096,7 @@ def ficha_html(row, t):
 
     nombre, mptool, consejos = familia_de(row)
     estado = row.get("estado") or ""
-    bg_estado = ESTADO_STYLE.get(estado, ("#64748b", "#ffffff"))[0]
+    bg_estado = ESTADO_STYLE.get(estado, ("#475569", "#ffffff"))[0]
 
     ficha = "".join([
         celda("Marca comercial", row.get("marca")),

@@ -1,7 +1,7 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-BDRepairUSB (tkinter) - version equivalente a app.py que no necesita instalar nada.
+BDSolutionsUSB (tkinter) - versión equivalente a app.py (sin instalar dependencias extra).
 
     python app_tk.py
 
@@ -167,15 +167,15 @@ class App(tk.Tk):
         except (TypeError, ValueError):
             self.escala = 100
         self.densidad = self.pref.get("densidad") or "comoda"
-        self.idioma = self.pref.get("idioma") or "es"
-        idioma.establecer_idioma(self.idioma, guardar=False)
+        self.idioma = "es"
+        idioma.establecer_idioma(self.idioma)
         idioma.registrar_cambiador(self._aplicar_idioma_tk)
         self.title(idioma.t("app.titulo"))
         self.geometry(self._geometria_inicial())
         self.minsize(980, 620)
         self.configure(bg=BG)
         self._iconos = {}
-        self.title(self.title() + " - " + MARCA)
+        # título ya establecido por idioma
         # icono de la barra de titulo (logo de Yasoft recoloreado)
         try:
             _ruta_logo = ruta_icono("logo", 48)
@@ -753,19 +753,9 @@ class App(tk.Tk):
 
         ttk.Label(marco, text="Idioma",
                   font=("Segoe UI", 10, "bold")).pack(anchor="w")
-        ci = ttk.Combobox(marco, state="readonly", width=12,
-                          values=list(idioma.IDIOMAS_SOPORTADOS.values()))
-        ci.set(idioma.IDIOMAS_SOPORTADOS.get(self.idioma, "Español"))
-        ci.pack(anchor="w", pady=(2, 10))
-
-        def cambiar_idioma(_evento=None):
-            nombre = ci.get()
-            codigo = next((k for k, v in idioma.IDIOMAS_SOPORTADOS.items()
-                           if v == nombre), "es")
-            if codigo != self.idioma:
-                idioma.establecer_idioma(codigo)
-
-        ci.bind("<<ComboboxSelected>>", cambiar_idioma)
+        ttk.Label(marco, text="Español (único idioma en v2.1)",
+                  font=("Segoe UI", 9), foreground=SEC).pack(anchor="w",
+                  pady=(2, 10))
 
         def cambiar(_evento=None):
             self.densidad = ("compacta" if cd.get().lower().startswith("compact")
@@ -2508,7 +2498,7 @@ class App(tk.Tk):
     # ---------------- acerca de
     def _acerca_de(self):
         top = tk.Toplevel(self)
-        top.title("Acerca de BDRepairUSB")
+        top.title("Acerca de BDSolutionsUSB")
         top.transient(self)
         top.geometry("520x400")
         marco = ttk.Frame(top, padding=14)
@@ -2566,7 +2556,7 @@ class App(tk.Tk):
 
     def _ayuda(self, inicial=False):
         top = tk.Toplevel(self)
-        top.title("Primeros pasos" if inicial else "Ayuda de BDRepairUSB")
+        top.title("Primeros pasos" if inicial else "Ayuda de BDSolutionsUSB")
         top.transient(self)
         top.geometry("780x620")
         marco = ttk.Frame(top, padding=10)
@@ -2820,7 +2810,7 @@ class App(tk.Tk):
 
     def gestionar_licencia(self, funcion=None):
         top = tk.Toplevel(self)
-        top.title("Licencia de BDRepairUSB")
+        top.title("Licencia de BDSolutionsUSB")
         top.transient(self)
         top.geometry("720x560")
         marco = ttk.Frame(top, padding=12)

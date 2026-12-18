@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-asistente - chatbot con inteligencia artificial para BDRepairUSB.
+asistente - chatbot con inteligencia artificial para BDSolutionsUSB.
 
 Diseno (decidido con el usuario):
 
@@ -740,7 +740,7 @@ def preparar_contexto(db, extra=None, tope=6000, pregunta=None):
 def mensajes_sistema(db, extra=None, pregunta=None):
     contexto = preparar_contexto(db, extra, pregunta=pregunta)
     base = [
-        "Eres el asistente tecnico de BDRepairUSB, una aplicacion cubana de "
+        "Eres el asistente tecnico de BDSolutionsUSB, una aplicacion cubana de "
         "reparacion de memorias USB, microSD, SSD, SSD M.2 y discos duros (HDD).",
         "Respondes SIEMPRE en espanol, con frases cortas y practicas.",
         "Reglas de honestidad (importantisimas):",

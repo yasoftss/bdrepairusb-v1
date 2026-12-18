@@ -114,7 +114,7 @@ HERRAMIENTAS_SUGERIDAS = {
 def _carpeta_datos():
     """Carpeta de datos del usuario (misma que usa nucleo._dir_datos)."""
     base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
-    return os.path.join(base, "BDRepairUSB")
+    return os.path.join(base, "BDSolutionsUSB")
 
 
 def ruta_chips():
@@ -550,6 +550,10 @@ def datos_para_formulario(usb):
         datos["herramienta"] = usb["herramienta_sugerida"].strip()
     if (usb.get("flash_id_code") or "").strip():
         datos["flash_id_code"] = usb["flash_id_code"].strip()
+    if (usb.get("vid") or "").strip():
+        datos["vid"] = usb["vid"].strip()
+    if (usb.get("pid") or "").strip():
+        datos["pid"] = usb["pid"].strip()
     return datos
 
 

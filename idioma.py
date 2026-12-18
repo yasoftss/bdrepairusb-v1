@@ -1,13 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Internacionalización ligera de BDRepairUSB (versión 1.2).
+"""Internacionalización ligera de BDSolutionsUSB (versión 2.1, solo español).
 
-Carga diccionarios JSON por idioma (idiomas/es.json, en.json, pt.json)
-y expone una función t(clave, **kwargs) para traducir cadenas con
-placeholders opcionales ({nombre}).
+Carga el diccionario JSON en español (idiomas/es.json) y expone una función
+t(clave, **kwargs) para traducir cadenas con placeholders opcionales ({nombre}).
 
-El idioma se guarda en preferencias.json bajo la clave "idioma".
-Al primer arranque se detecta el idioma del sistema (Windows) y, si no
-hay una traducción para él, se usa español.
+El multilingüe se eliminó en la versión 2.1: solo queda español como idioma
+por defecto y único idioma soportado.
 
 Uso:
     from idioma import t, idioma_actual, establecer_idioma
@@ -17,18 +15,15 @@ Uso:
 from __future__ import annotations
 
 import json
-import locale
 import os
 from typing import Any, Callable, Dict, List
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 IDIOMAS_DIR = os.path.join(BASE_DIR, "idiomas")
 
-# Idiomas soportados y su nombre para mostrar.
+# Idiomas soportados y su nombre para mostrar.  Solo español en v2.1.
 IDIOMAS_SOPORTADOS: Dict[str, str] = {
     "es": "Español",
-    "en": "English",
-    "pt": "Português",
 }
 
 IDIOMA_DEFECTO = "es"
@@ -51,44 +46,27 @@ def _cargar_diccionario(codigo: str) -> Dict[str, str]:
 
 
 def cargar_idiomas() -> None:
-    """Carga en memoria los diccionarios disponibles."""
+    """Carga en memoria los diccionarios disponibles (solo es)."""
     global _diccionarios
     _diccionarios = {}
     for codigo in IDIOMAS_SOPORTADOS:
         _diccionarios[codigo] = _cargar_diccionario(codigo)
 
 
-def detectar_idioma_sistema() -> str:
-    """Devuelve el código de idioma del sistema si lo soportamos."""
-    try:
-        codigo = (locale.getdefaultlocale()[0] or "").replace("_", "-")
-    except Exception:
-        codigo = ""
-    if not codigo:
-        return IDIOMA_DEFECTO
-    # locale devuelve "es_ES" -> normalizamos a "es"
-    base = codigo.split("-")[0].split("_")[0].lower()
-    return base if base in IDIOMAS_SOPORTADOS else IDIOMA_DEFECTO
-
-
 def idioma_actual() -> str:
     return _idioma_actual
 
 
-def establecer_idioma(codigo: str, guardar: bool = True) -> None:
-    """Establece el idioma activo y dispara los callbacks de reetiquetado."""
+def establecer_idioma(codigo: str) -> None:
+    """Establece el idioma activo y dispara los callbacks de reetiquetado.
+
+    En v2.1 solo se admite "es"; cualquier otro valor se normaliza a español.
+    No hay persistencia de idioma en preferencias (un solo idioma).
+    """
     global _idioma_actual
     if codigo not in IDIOMAS_SOPORTADOS:
         codigo = IDIOMA_DEFECTO
     _idioma_actual = codigo
-    if guardar:
-        try:
-            from preferencias import cargar, guardar as _guardar_pref
-            prefs = cargar()
-            prefs["idioma"] = codigo
-            _guardar_pref(prefs)
-        except Exception:
-            pass
     for fn in list(_cambiadores):
         try:
             fn(codigo)
@@ -107,7 +85,6 @@ def t(clave: str, **kwargs: Any) -> str:
     diccionario = _diccionarios.get(_idioma_actual, {})
     texto = diccionario.get(clave)
     if texto is None:
-        # Fallback a español si falta en el idioma activo.
         texto = _diccionarios.get(IDIOMA_DEFECTO, {}).get(clave, clave)
     if kwargs:
         try:

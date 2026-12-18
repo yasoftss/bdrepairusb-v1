@@ -6,7 +6,7 @@ a = Analysis(
     pathex=[],
     binaries=[],
     datas=[('dbusb.db', '.'), ('iconos', 'iconos'), ('idiomas', 'idiomas')],
-    hiddenimports=['idioma', 'preferencias', 'nucleo', 'asistente', 'detector_usb', 'fuentes'],
+    hiddenimports=['idioma', 'preferencias', 'nucleo', 'asistente', 'detector_usb', 'fuentes', 'ui_tema', 'ui_shell', 'marcas', 'ranking', 'repositorio', 'indice', 'wizard'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
@@ -35,5 +35,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['BDRepairUSB.ico'],
+    icon=['BDSolutionsUSB.ico'],
 )

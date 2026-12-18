@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Preferencias de apariencia de BDRepairUSB.
+"""Preferencias de apariencia de BDSolutionsUSB.
 
 Se guardan en un JSON pequeno junto a los datos de la aplicacion
 (%LOCALAPPDATA%\\BDRepairUSB\\preferencias.json, o la carpeta que indique la
@@ -15,7 +15,7 @@ import re
 ESCALAS = (90, 100, 110, 125, 150)
 TEMAS = ("oscuro", "claro")
 DENSIDADES = ("comoda", "compacta")
-IDIOMAS = ("es", "en", "pt")
+IDIOMAS = ("es",)
 
 DEFECTO = {
     "geometria": "",        # "ancho x alto + x + y" (misma forma en Qt y tk)
@@ -23,7 +23,8 @@ DEFECTO = {
     "tema": "oscuro",
     "escala": 100,
     "densidad": "comoda",
-    "idioma": "es",         # es / en / pt
+    "nav_ancho": 240,       # ancho del rail lateral (px)
+    "paleta_reciente": [],  # ultimos comandos de la paleta Ctrl+K
     "primera_vez": True,    # bienvenida solo la primera vez
     "pestana": 0,
     "splitter": [],         # alturas del divisor vertical de Soluciones
@@ -77,9 +78,6 @@ def _normaliza(datos):
 
     densidad = datos.get("densidad")
     salida["densidad"] = densidad if densidad in DENSIDADES else "comoda"
-
-    idioma = datos.get("idioma")
-    salida["idioma"] = idioma if idioma in IDIOMAS else "es"
 
     salida["pestana"] = _entero(datos.get("pestana"), 0, 20, 0)
 
