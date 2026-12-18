@@ -130,6 +130,7 @@
           <li><code>repositorio.json</code> — anclaje del repositorio por Volume GUID.</li>
           <li><code>indice_herramientas.json</code> / <code>mapeos.json</code> — índice y mapeos.</li>
           <li><code>reparaciones.jsonl</code> — historial de intervenciones.</li>
+          <li><code>licencia.dat</code> — licencia activada en este equipo.</li>
           <li><code>staging\&lt;caso&gt;\</code> — preparación segura por caso.</li>
         </ul>
       </section>
@@ -167,22 +168,15 @@
         </ul>
       </section>
 
-      <section class="card span6">
-        <h2>Distribuci\u00f3n e instalaci\u00f3n</h2>
-        <ul>
-          <li><strong>Portable:</strong> el ejecutable <code>BDSolutionsUSB.exe</code> generado con PyInstaller incluye Python y todas las dependencias (PyQt5, OpenPyXL) embebidas. No requiere instalar Python por separado.</li>
-          <li><strong>Instalador:</strong> usa <code>installer.iss</code> (Inno Setup 6) para crear el instalador que copia el portable a <code>%LOCALAPPDATA%\Programs\BDSolutionsUSB\</code> junto con idiomas, iconos y la base de datos inicial.</li>
-          <li><strong>Datos de usuario:</strong> se guardan en <code>%LOCALAPPDATA%\BDSolutionsUSB\</code> (<code>datos.bin</code>, <code>preferencias.json</code>, <code>repositorio.json</code>, <code>reparaciones.jsonl</code>, carpeta <code>staging\</code>).</li>
-          <li><strong>Licencia:</strong> se lee desde <code>%LOCALAPPDATA%\BDRepairUSB\licencia.dat</code> (legado) con migracion a <code>%LOCALAPPDATA%\BDSolutionsUSB\licencia.dat</code>. No modificar <code>licencia_yasser.lic</code>.</li>
-        </ul>
-      </section>
-
-      <section class="card span6">
+      <section class="card span12">
         <h2>Distribución e instalación</h2>
         <ul>
-          <li><strong>Portable:</strong> genera el ejecutable autocontenido con PyInstaller (<code>pyinstaller --onedir --windowed --icon=BDSolutionsUSB.ico --add-data "dbusb.db;." --add-data "iconos;iconos" --add-data "idiomas;idiomas" app.py</code>). La carpeta <code>dist/</code> resultante es totalmente portable: cópiala en cualquier USB y ejecuta <code>BDSolutionsUSB.exe</code> sin instalar nada.</li>
-          <li><strong>Instalador Windows:</strong> el archivo <code>installer.iss</code> (Inno Setup 6) genera un instalador que copia la aplicación a <code>%LOCALAPPDATA%\Programs\BDSolutionsUSB</code>, crea accesos directos y migra <code>datos.bin</code> de versiones previas.</li>
-          <li><strong>Datos de usuario:</strong> se guardan siempre en <code>%LOCALAPPDATA%\BDSolutionsUSB\</code>, nunca dentro de la carpeta de instalación.</li>
+          <li><strong>Sin dependencias:</strong> el paquete incluye el intérprete de Python 3.15, PyQt5 y OpenPyXL compilados dentro de la aplicación. El equipo destino <strong>no necesita descargar ni instalar Python</strong> ni ninguna librería.</li>
+          <li><strong>Instalador Windows:</strong> <code>installer.iss</code> (Inno Setup 6/7) genera <code>installer_output\BDSolutionsUSB_Setup_2.1.exe</code>. Instala por usuario (sin administrador) en <code>%LOCALAPPDATA%\Programs\BDSolutionsUSB</code>, crea accesos directos y migra <code>datos.bin</code> de versiones previas. Al desinstalar pregunta si se borran los datos del usuario.</li>
+          <li><strong>Portable (carpeta):</strong> <code>dist\BDSolutionsUSB\</code> es la aplicación completa (<code>BDSolutionsUSB.exe</code> + <code>_internal\</code>). Se copia a un USB y se ejecuta sin instalar nada. El ZIP listo para distribuir es <code>dist\BDSolutionsUSB_portable_2.1.zip</code>.</li>
+          <li><strong>Portable (un solo archivo):</strong> <code>dist\BDSolutionsUSB.exe</code> empaqueta todo en un único ejecutable; arranca más lento porque se descomprime en cada inicio.</li>
+          <li><strong>Recompilar:</strong> ejecutar <code>python build_portable.py</code> (genera la carpeta portable, el ZIP y, si está instalado Inno Setup, el instalador).</li>
+          <li><strong>Datos del usuario:</strong> nunca se guardan dentro de la carpeta de instalación, así que actualizar o reinstalar no borra nada. Solo se eliminan si lo confirmas al desinstalar (ver «Datos y ubicación»).</li>
         </ul>
       </section>
     </div>
