@@ -13,7 +13,7 @@ from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QStackedWidget, QWidget, QCheckBox, QMessageBox, QTextEdit,
-    QProgressBar, QFrame, QSizePolicy
+    QProgressBar, QFrame, QSizePolicy, QInputDialog
 )
 
 import nucleo
@@ -291,18 +291,33 @@ class AsistenteReparacionDialog(QDialog):
             QMessageBox.warning(self, "Abrir carpeta", str(exc))
 
     def _lanzar_herramienta_staging(self):
-        """Lanza el primer .exe encontrado en staging con cwd correcto (Bug 8)."""
+        """Lanza el ejecutable de staging con cwd correcto (Bug 8).
+
+        Si hay varios ejecutables, deja que el usuario elija en lugar de
+        tomar siempre el primero alfabeticamente.
+        """
         if not self._ruta_staging or not os.path.isdir(self._ruta_staging):
             QMessageBox.warning(self, "Staging vacío", "No hay carpeta de staging preparada.")
             return
-        exe = None
+        ejecutables = []
         for nombre in sorted(os.listdir(self._ruta_staging)):
             if nombre.lower().endswith((".exe", ".msi", ".bat", ".cmd")):
-                exe = os.path.join(self._ruta_staging, nombre)
-                break
-        if not exe:
-            QMessageBox.information(self, "Sin ejecutable", "No se encontró un ejecutable en la carpeta de staging.")
+                ejecutables.append(os.path.join(self._ruta_staging, nombre))
+        if not ejecutables:
+            QMessageBox.information(self, "Sin ejecutable",
+                                    "No se encontró un ejecutable en la carpeta de staging.")
             return
+        if len(ejecutables) == 1:
+            exe = ejecutables[0]
+        else:
+            nombres = [os.path.basename(e) for e in ejecutables]
+            elegido, ok = QInputDialog.getItem(
+                self, "Elegir herramienta",
+                "Hay varios ejecutables en staging. Selecciona uno:",
+                nombres, 0, False)
+            if not ok:
+                return
+            exe = ejecutables[nombres.index(elegido)]
         try:
             ok = repositorio.lanzar_con_cwd(exe, self._ruta_staging)
             if not ok:

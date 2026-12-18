@@ -304,19 +304,26 @@ def preparar_staging(caso_id: str, archivos: list) -> dict:
     """Copia archivos al staging de un caso y calcula SHA-256 de cada uno.
 
     `archivos` es una lista de rutas absolutas a ficheros del repositorio.
-    Devuelve un resumen con las rutas de staging y sus hashes.
+    Devuelve un resumen con las rutas de staging y sus hashes, incluyendo
+    los archivos omitidos por colisión (ya existen en staging).
     """
     carpeta = ruta_staging(caso_id)
     os.makedirs(carpeta, exist_ok=True)
 
     preparado = []
+    omitidos = []
     for origen in archivos:
         if not os.path.isfile(origen):
             continue
         nombre = os.path.basename(origen)
         destino = os.path.join(carpeta, nombre)
-        # Evitar sobrescritura silenciosa: si ya existe, se salta (colisión).
+        # Evitar sobrescritura silenciosa: si ya existe, se omite (colisión).
         if os.path.exists(destino):
+            omitidos.append({
+                "nombre": nombre,
+                "origen": origen,
+                "motivo": "ya_existe_en_staging",
+            })
             continue
         try:
             shutil.copy2(origen, destino)
@@ -334,6 +341,7 @@ def preparar_staging(caso_id: str, archivos: list) -> dict:
         "caso_id": caso_id,
         "carpeta": carpeta,
         "archivos": preparado,
+        "omitidos": omitidos,
         "preparado_en": __import__("datetime").datetime.now().isoformat(),
     }
     _append_jsonl(RUTA_REPARACIONES, {"tipo": "staging_preparado", **registro})

@@ -2506,14 +2506,14 @@ class MainWindow(QMainWindow):
     def _reescanear_firmware(self):
         try:
             repo = repositorio.cargar_repo_anclado()
-            if not repo or not repo.get("ruta") or not os.path.isdir(repo.get("ruta", "")):
+            if not repo or not repo.anclado or not repo.ruta or not os.path.isdir(repo.ruta):
                 QMessageBox.warning(
                     self, "Firmware",
                     "No hay repositorio anclado/disponible.\n\nConecta la unidad que contiene el repositorio y asegúrate de que exista el marcador .bdsolutions_root en la raíz."
                 )
                 return
             QApplication.setOverrideCursor(Qt.WaitCursor)
-            herramientas, mapeos = indice.escanear_repositorio(repo["ruta"])
+            herramientas, mapeos = indice.escanear_repositorio(repo.ruta)
             indice.guardar_indice(herramientas, mapeos)
             QApplication.restoreCursor()
             self._cargar_firmware_tab()

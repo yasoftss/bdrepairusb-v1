@@ -27,6 +27,7 @@ from repositorio import (
     EXTENSIONES_HERRAMIENTA,
     _escribir_json,
     _leer_json,
+    RepoAnclado,
     detectar_repo,
     sha256_fichero,
     ruta_relativa_desde_repo,
@@ -34,14 +35,21 @@ from repositorio import (
 
 
 def _inferir_familia(ruta_relativa: str) -> str:
-    """Infere la familia de controlador a partir de la primera carpeta de la ruta."""
+    """Infere la familia de controlador a partir de cualquier parte de la ruta.
+
+    Revisa cada segmento de la ruta relativa (no solo la primera carpeta) para
+    encontrar palabras clave de familia (Phison, Alcor, Silicon Motion, etc.).
+    Esto permite detectar la familia incluso cuando la herramienta esta dentro
+    de carpetas genéricas como "Controladores mas populares", "raros" o "viejos".
+    """
     partes = ruta_relativa.replace("\\", "/").split("/")
-    if len(partes) < 2:
+    if not partes:
         return ""
-    primera = partes[0].lower()
-    for clave, familia in FAMILIAS_POR_CARPETA.items():
-        if clave in primera:
-            return familia
+    for parte in partes:
+        p = parte.lower()
+        for clave, familia in FAMILIAS_POR_CARPETA.items():
+            if clave in p:
+                return familia
     return partes[0]
 
 
@@ -71,7 +79,7 @@ def escanear_repositorio(repo_ruta: str) -> tuple[list, dict]:
 
             ruta_abs = os.path.join(raiz, nombre_archivo)
             ruta_rel = ruta_relativa_desde_repo(ruta_abs,
-                                                type("R", (), {"ruta": repo_ruta, "anclado": True})())
+                                                RepoAnclado(anclado=True, ruta=repo_ruta))
             familia = _inferir_familia(ruta_rel)
 
             try:
