@@ -219,7 +219,8 @@ print("== pestañas auxiliares ==")
 check("marcas cargadas",
       ventana.tab_marcas.rowCount() == db.stats()["marcas"],
       ventana.tab_marcas.rowCount())
-check("herramientas cargadas", ventana.tab_herr.rowCount() == 15,
+check("herramientas cargadas",
+      ventana.tab_herr.rowCount() == len(db.list_herramientas()),
       ventana.tab_herr.rowCount())
 check("confiabilidad con estrellas",
       "\u2605" in ventana.tab_marcas.item(0, 3).text(),

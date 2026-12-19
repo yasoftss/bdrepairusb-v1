@@ -42,6 +42,7 @@ from PyQt5.QtWidgets import (
     QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog,
     QDialogButtonBox, QFileDialog, QFormLayout, QFrame, QGridLayout,
     QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
+    QListWidget, QListWidgetItem,
     QMainWindow, QMenu, QMessageBox, QPlainTextEdit, QPushButton, QScrollArea,
     QShortcut, QSplitter, QStatusBar, QTableWidget, QTableWidgetItem,
     QTabWidget, QTextBrowser, QTextEdit, QToolBar, QToolButton,
@@ -64,6 +65,7 @@ import indice
 from nucleo import (
     APP_VERSION, BASE_DIR, COLS, COLS_CLIENTE, COLUMNAS_TXT, ESTADO_STYLE, estilo_estado, normalizar_estado,
     ESTADOS, FAMILIAS, GENERIC, HERR_CATEGORIAS, LOG_PATH, MARCA, MARCA_LARGA,
+    categoria_por_nombre,
     SOLO_LECTURA, TEMAS, DB, ayuda_html, clave_capacidad, doc_html,
     familia_de, ficha_adjunta, ficha_html, ficha_plana, fichas_adjuntas,
     guardar_modo_import,
@@ -2620,7 +2622,13 @@ class MainWindow(QMainWindow):
         self.b_herr_edit.clicked.connect(self.herr_editar)
         self.b_herr_del = QPushButton("  Borrar")
         self.b_herr_del.clicked.connect(self.herr_borrar)
-        for b in (self.b_herr_add, self.b_herr_edit, self.b_herr_del):
+        self.b_herr_revisar = QPushButton("  Revisar base de datos")
+        self.b_herr_revisar.setIcon(icono("herramientas", 24))
+        self.b_herr_revisar.setToolTip(
+            "Busca herramientas usadas en los casos que faltan en el catálogo y permite agregarlas."
+        )
+        self.b_herr_revisar.clicked.connect(self.herr_revisar_bd)
+        for b in (self.b_herr_add, self.b_herr_edit, self.b_herr_del, self.b_herr_revisar):
             barra.addWidget(b)
         barra.addStretch(1)
         barra.addWidget(QLabel("Buscar:"))
@@ -2749,6 +2757,83 @@ class MainWindow(QMainWindow):
             return
         self.db.del_herramienta(rid)
         self.cargar_tablas_aux()
+
+    def herr_revisar_bd(self):
+        """Revisa herramientas usadas en los casos que faltan en el catalogo."""
+        try:
+            faltan = self.db.herramientas_usadas_sin_catalogo()
+        except Exception as exc:
+            QMessageBox.critical(self, "Herramienta",
+                                 "No se pudo revisar la base de datos:\n%s" % exc)
+            return
+        if not faltan:
+            QMessageBox.information(
+                self, "Herramientas",
+                "Todas las herramientas usadas en los casos ya están en el catálogo.")
+            return
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Revisar herramientas de la base de datos")
+        dlg.resize(640, 500)
+        lay = QVBoxLayout(dlg)
+        lbl = QLabel(
+            "Se encontraron %d herramienta(s) usadas en los casos que no están "
+            "en el catálogo.\nSelecciona las que deseas agregar:" % len(faltan))
+        lbl.setWordWrap(True)
+        lay.addWidget(lbl)
+        lista = QListWidget()
+        for c in faltan:
+            cat = categoria_por_nombre(c["nombre"]) or "Otro"
+            it = QListWidgetItem("%s   ·   %s   ·   %d caso(s)"
+                                 % (c["nombre"], cat, c["usos"]))
+            it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
+            it.setCheckState(Qt.Checked)
+            it.setData(Qt.UserRole, c["nombre"])
+            lista.addItem(it)
+        lay.addWidget(lista, 1)
+
+        def _marcar(estado):
+            for i in range(lista.count()):
+                lista.item(i).setCheckState(estado)
+
+        fila = QHBoxLayout()
+        b_todas = QPushButton("Marcar todas")
+        b_todas.clicked.connect(lambda: _marcar(Qt.Checked))
+        b_ninguna = QPushButton("Desmarcar todas")
+        b_ninguna.clicked.connect(lambda: _marcar(Qt.Unchecked))
+        fila.addWidget(b_todas)
+        fila.addWidget(b_ninguna)
+        fila.addStretch(1)
+        lay.addLayout(fila)
+
+        bot = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bot.button(QDialogButtonBox.Ok).setText("Agregar seleccionadas")
+        bot.button(QDialogButtonBox.Cancel).setText("Cancelar")
+        bot.accepted.connect(dlg.accept)
+        bot.rejected.connect(dlg.reject)
+        lay.addWidget(bot)
+        if dlg.exec_() != QDialog.Accepted:
+            return
+        elegidas = [
+            lista.item(i).data(Qt.UserRole)
+            for i in range(lista.count())
+            if lista.item(i).checkState() == Qt.Checked
+        ]
+        if not elegidas:
+            QMessageBox.information(self, "Herramientas",
+                                    "No marcaste ninguna herramienta.")
+            return
+        if not respaldar_datos_bin(self):
+            return
+        try:
+            agregadas = self.db.agregar_herramientas(elegidas)
+        except Exception as exc:
+            QMessageBox.critical(self, "Herramienta",
+                                 "No se pudieron agregar las herramientas:\n%s" % exc)
+            return
+        self.cargar_tablas_aux()
+        QMessageBox.information(
+            self, "Herramientas",
+            "Se agregaron %d herramienta(s) al catálogo." % len(agregadas))
 
     def _tab_asistente(self):
         w = QWidget()

@@ -1132,6 +1132,55 @@ class DB:
             c.commit()
             return cur.rowcount
 
+    def herramientas_usadas_sin_catalogo(self):
+        """Herramientas usadas en los casos (soluciones.herramienta) que no
+        estan en el catalogo (herramientas). Devuelve [{nombre, usos}]."""
+        with self.connect() as c:
+            cur = c.cursor()
+            cur.execute("SELECT nombre FROM herramientas")
+            vistos = {(r[0] or "").strip().lower()
+                      for r in cur.fetchall() if (r[0] or "").strip()}
+            cur.execute(
+                "SELECT TRIM(herramienta) AS nombre, COUNT(*) AS usos "
+                "FROM soluciones "
+                "WHERE herramienta IS NOT NULL AND TRIM(herramienta) <> '' "
+                "GROUP BY LOWER(TRIM(herramienta)) "
+                "ORDER BY usos DESC, nombre COLLATE NOCASE")
+            faltan = []
+            for nombre, usos in cur.fetchall():
+                nombre = (nombre or "").strip()
+                clave = nombre.lower()
+                if not clave or clave in vistos:
+                    continue
+                vistos.add(clave)
+                faltan.append({"nombre": nombre, "usos": int(usos or 0)})
+            return faltan
+
+    def agregar_herramientas(self, nombres):
+        """Da de alta en el catalogo una lista de nombres (sin duplicados)."""
+        with self.connect() as c:
+            cur = c.cursor()
+            cur.execute("SELECT nombre FROM herramientas")
+            existentes = {(r[0] or "").strip().lower()
+                          for r in cur.fetchall() if (r[0] or "").strip()}
+            agregadas = []
+            for nombre in nombres:
+                nombre = (nombre or "").strip()
+                clave = nombre.lower()
+                if not clave or clave in existentes:
+                    continue
+                existentes.add(clave)
+                cur.execute(
+                    """INSERT INTO herramientas
+                       (nombre, version, descripcion, sistema_operativo,
+                        categoria, url)
+                       VALUES (?,?,?,?,?,?)""",
+                    (nombre, "", "", "Windows",
+                     categoria_por_nombre(nombre) or "Otro", ""))
+                agregadas.append(nombre)
+            c.commit()
+            return agregadas
+
     def add_solucion(self, data):
         with self.connect() as c:
             cur = c.cursor()
