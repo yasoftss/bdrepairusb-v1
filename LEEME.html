@@ -76,6 +76,7 @@
         <h2>Inicio rápido</h2>
         <ul class="steps">
           <li>Abre la app y revisa la pestaña <strong>Soluciones</strong>.</li>
+          <li>En <strong>Firmware</strong>, selecciona la carpeta raíz del repositorio (debe contener <code>.bdsolutions_root</code>) y pulsa <strong>Reescanear</strong> si es necesario.</li>
           <li>Detecta o importa el reporte ChipGenius.</li>
           <li>Selecciona el caso recomendado.</li>
           <li>Pulsa <strong>🧙 Asistente Guiado</strong> y sigue los pasos.</li>
@@ -88,8 +89,9 @@
           <li>Interfaz moderna 2026 con tema oscuro/claro y navegación lateral.</li>
           <li>Paleta de comandos rápida con <span class="kbd">Ctrl+K</span>.</li>
           <li>Asistente guiado de reparación con checklist y respaldo previo.</li>
-          <li>Repositorio local de firmware anclado por Volume GUID.</li>
-          <li>Índice de 3,739+ herramientas con búsqueda y SHA-256.</li>
+          <li>Repositorio local de firmware anclado por Volume GUID, con botón para seleccionar la carpeta raíz desde la pestaña Firmware.</li>
+          <li>Índice recursivo de 3,754+ herramientas (incluye los archivos de la raíz del repositorio) con búsqueda y SHA-256.</li>
+          <li>Asistente de reparación más seguro: respaldo obligatorio, staging requerido, validación del resultado y registro protegido.</li>
           <li>Ranking de efectividad por controlador/herramienta (Wilson 95%).</li>
           <li>Parser ChipGenius mejorado: VID/PID y normalización de Flash ID.</li>
           <li>Catálogo de marcas y pestaña Firmware integrados.</li>
@@ -114,7 +116,7 @@
           <tr><th>Módulo</th><th>Para qué sirve</th></tr>
           <tr><td>Soluciones</td><td>Base de casos y búsqueda por marca, controlador, Flash ID, herramienta o estado.</td></tr>
           <tr><td>Asistente guiado</td><td>Wizard paso a paso con checklist de seguridad y registro final.</td></tr>
-          <tr><td>Firmware</td><td>Índice local del repositorio, búsqueda, staging y apertura de carpeta.</td></tr>
+          <tr><td>Firmware</td><td>Selección y anclaje de la carpeta raíz, índice recursivo del repositorio, búsqueda, staging y apertura de carpeta.</td></tr>
           <tr><td>Marcas</td><td>Catálogo de marcas y referencia visual enriquecida.</td></tr>
           <tr><td>Clientes / Informes</td><td>Gestión de clientes y estadísticas/ranking de resultados.</td></tr>
         </table>
@@ -127,7 +129,7 @@
         <ul>
           <li><code>datos.bin</code> — base de datos principal (cifrada).</li>
           <li><code>preferencias.json</code> — tema, escala y preferencias de interfaz.</li>
-          <li><code>repositorio.json</code> — anclaje del repositorio por Volume GUID.</li>
+          <li><code>repositorio.json</code> — anclaje del repositorio por Volume GUID (se crea al seleccionar la carpeta en Firmware).</li>
           <li><code>indice_herramientas.json</code> / <code>mapeos.json</code> — índice y mapeos.</li>
           <li><code>reparaciones.jsonl</code> — historial de intervenciones.</li>
           <li><code>licencia.dat</code> — licencia activada en este equipo.</li>
@@ -138,10 +140,15 @@
       <section class="card span12">
         <h2>Repositorio de firmware (modo seguro)</h2>
         <p>Para trabajar con un repositorio local (por ejemplo <code>H:\FIXUSB\Firmware por Marcas\</code>):</p>
+        <ul class="steps">
+          <li>Abre la pestaña <strong>Firmware</strong>.</li>
+          <li>Pulsa <strong>Seleccionar carpeta del repositorio…</strong> y elige la carpeta raíz que contiene el marcador <code>.bdsolutions_root</code>.</li>
+          <li>La app guarda el anclaje en <code>repositorio.json</code> y reescanea el repositorio automáticamente.</li>
+        </ul>
         <ul>
+          <li>El índice recorre la raíz y todas las subcarpetas (omite carpetas ocultas como <code>.git</code>) e incluye los archivos de herramienta de la propia raíz.</li>
           <li>La app ancla la unidad por <strong>Volume GUID</strong> (no depende de la letra de unidad).</li>
-          <li>Usa un marcador <code>.bdsolutions_root</code> para validar la raíz correcta.</li>
-          <li>Calcula <strong>SHA-256</strong> al preparar la herramienta.</li>
+          <li>Calcula <strong>SHA-256</strong> al preparar la herramienta y muestra los archivos omitidos si ya existían en staging.</li>
           <li>Copia/prepara en <em>staging</em> por caso y abre la carpeta de trabajo.</li>
           <li><strong>No ejecuta flasheo automático</strong> ni modifica dispositivos por sí sola.</li>
         </ul>
@@ -164,7 +171,7 @@
           <li>Verifica siempre el controlador físico con ChipGenius antes de preparar una herramienta.</li>
           <li>No desconectes la memoria durante un proceso de bajo nivel ejecutado por herramientas externas.</li>
           <li>Trabaja sobre una copia/staging, no sobre el repositorio original.</li>
-          <li>Registra el resultado (reparado / no reparado) para mejorar el ranking.</li>
+          <li>Registra el resultado (reparado / no reparado) para mejorar el ranking. El asistente exige marcar una de las dos opciones antes de finalizar.</li>
         </ul>
       </section>
 

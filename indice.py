@@ -50,6 +50,10 @@ def _inferir_familia(ruta_relativa: str) -> str:
         for clave, familia in FAMILIAS_POR_CARPETA.items():
             if clave in p:
                 return familia
+    # Si el archivo está en la raíz no hay carpeta de la que inferir familia;
+    # devolver el propio nombre de archivo contaminaría los mapeos.
+    if len(partes) < 2:
+        return ""
     return partes[0]
 
 
@@ -65,9 +69,10 @@ def escanear_repositorio(repo_ruta: str) -> tuple[list, dict]:
         return herramientas, mapeos
 
     for raiz, _dirs, archivos in os.walk(repo_ruta):
-        # Saltar carpetas ocultas y el propio marcador
+        # Saltar carpetas ocultas (.git, etc.) pero NO la raiz ("."),
+        # cuya ruta relativa es exactamente "." y nunca debe omitirse.
         partes_rel = os.path.relpath(raiz, repo_ruta).replace("\\", "/")
-        if partes_rel.startswith("."):
+        if partes_rel != "." and partes_rel.startswith("."):
             continue
 
         for nombre_archivo in sorted(archivos):

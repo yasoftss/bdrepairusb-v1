@@ -278,7 +278,7 @@ def obtener_estado_repositorio() -> dict:
         return {
             "anclado": False,
             "ruta": "",
-            "mensaje": "Sin repositorio anclado. Abre Ajustes/Firmware y selecciona la carpeta raíz (debe contener .bdsolutions_root).",
+            "mensaje": "Sin repositorio anclado. Ve a la pestaña Firmware y pulsa 'Seleccionar carpeta del repositorio' (la carpeta raíz debe contener .bdsolutions_root).",
         }
     ruta = repo.ruta
     existe = bool(ruta and os.path.isdir(ruta))

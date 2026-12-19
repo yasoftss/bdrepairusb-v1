@@ -2363,6 +2363,17 @@ class MainWindow(QMainWindow):
         self.lbl_repo_estado.setTextInteractionFlags(Qt.TextSelectableByMouse)
         lay.addWidget(self.lbl_repo_estado)
 
+        barra_repo = QHBoxLayout()
+        self.b_elegir_repo = QPushButton("Seleccionar carpeta del repositorio…")
+        self.b_elegir_repo.setToolTip(
+            "Elige la carpeta raíz del repositorio de firmware (debe contener .bdsolutions_root)."
+        )
+        self.b_elegir_repo.setCursor(Qt.PointingHandCursor)
+        self.b_elegir_repo.clicked.connect(self._elegir_repo_firmware)
+        barra_repo.addWidget(self.b_elegir_repo)
+        barra_repo.addStretch(1)
+        lay.addLayout(barra_repo)
+
         barra = QHBoxLayout()
         barra.addWidget(QLabel("Buscar herramienta:"))
         self.txt_busca_fw = QLineEdit()
@@ -2480,6 +2491,24 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             QMessageBox.warning(self, "Firmware", f"No se pudo abrir la carpeta: {exc}")
 
+    def _elegir_repo_firmware(self):
+        """Permite al usuario seleccionar y anclar la carpeta raíz del repositorio."""
+        ruta = QFileDialog.getExistingDirectory(
+            self, "Selecciona la carpeta raíz del repositorio de firmware"
+        )
+        if not ruta:
+            return
+        try:
+            repositorio.anclar_repo(ruta)
+        except Exception as exc:
+            QMessageBox.critical(
+                self, "Firmware",
+                f"No se pudo anclar el repositorio:\n{exc}\n\n"
+                f"Verifica que la carpeta seleccionada contenga el marcador {repositorio.MARCADOR_ROOT}."
+            )
+            return
+        self._reescanear_firmware()
+
     def _fw_preparar_staging(self, herramienta):
         ruta = (herramienta or {}).get("ruta_absoluta") or ""
         nombre = (herramienta or {}).get("nombre") or "herramienta"
@@ -2487,7 +2516,7 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Firmware", "No se encontró el archivo. Conecta el repositorio y vuelve a intentar.")
             return
         try:
-            caso_id = "caso_" + __import__("time").strftime("%Y%m%d_%H%M%S")
+            caso_id = "caso_" + __import__("time").strftime("%Y%m%d_%H%M%S_%f")
             reg = repositorio.preparar_staging(caso_id, [ruta])
             carpeta = reg.get("carpeta") or ""
             sha = ""

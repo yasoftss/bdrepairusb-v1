@@ -172,7 +172,7 @@ class AsistenteReparacionDialog(QDialog):
         if ruta_directa and os.path.isfile(ruta_directa):
             rutas.append(ruta_directa)
         nombre = (self.datos_caso.get("herramienta") or self.datos_caso.get("nombre") or "").strip().lower()
-        familia = (self.datos_caso.get("familia_controlador") or "").strip().lower()
+        familia = (self.datos_caso.get("familia_controlador") or self.datos_caso.get("controlador") or self.datos_caso.get("controller") or "").strip().lower()
         if nombre or familia:
             try:
                 herramientas, _mapeos = indice.cargar_indice()
@@ -180,7 +180,8 @@ class AsistenteReparacionDialog(QDialog):
                     QMessageBox.information(
                         self, "Índice de herramientas vacío",
                         "El índice de herramientas está vacío. "
-                        "Escanea el repositorio en Ajustes > Firmware primero para que el asistente pueda sugerir herramientas."
+                        "Ve a la pestaña Firmware, selecciona la carpeta del repositorio y pulsa "
+                        "'Reescanear / Actualizar índice' para que el asistente pueda sugerir herramientas."
                     )
                 for h in (herramientas or []):
                     n = (h.get("nombre") or "").strip().lower()
@@ -191,7 +192,7 @@ class AsistenteReparacionDialog(QDialog):
                     match = False
                     if nombre and (nombre == n or nombre in n or n in nombre):
                         match = True
-                    if familia and f and familia in f:
+                    if familia and f and (familia in f or f in familia):
                         match = True
                     if match and ra not in rutas:
                         rutas.append(ra)
@@ -248,7 +249,7 @@ class AsistenteReparacionDialog(QDialog):
     def _crear_paso_5(self):
         info = self._label("Registra el resultado para mejorar el ranking y el historial del caso.")
         self.chk_reparado = QCheckBox("La memoria USB fue reparada con éxito")
-        self.chk_reparado.setChecked(True)
+        self.chk_reparado.setChecked(False)
         self.chk_no_reparado = QCheckBox("No se pudo reparar (queda como no reparado)")
         self.chk_no_reparado.setChecked(False)
         # exclusión simple
@@ -268,8 +269,8 @@ class AsistenteReparacionDialog(QDialog):
             QMessageBox.warning(
                 self, "Repositorio no anclado",
                 "No hay un repositorio de firmware anclado.\n\n"
-                "Ve a Ajustes > Firmware y selecciona la carpeta raíz del repositorio "
-                "(debe contener el archivo .bdsolutions_root) antes de preparar el staging."
+                "Ve a la pestaña Firmware y pulsa 'Seleccionar carpeta del repositorio' "
+                "(la carpeta raíz debe contener el archivo .bdsolutions_root) antes de preparar el staging."
             )
             return
         try:
@@ -289,12 +290,13 @@ class AsistenteReparacionDialog(QDialog):
             if omitidos:
                 nombres_omit = "<br>".join("• " + o.get("nombre","") for o in omitidos[:8])
                 msg += f"<br><br><b>Omitidos por colisión (ya existían en staging):</b><br>{nombres_omit}"
-                msg = (f"<b>Carpeta de staging creada.</b><br><code>{self._ruta_staging}</code><br><br>"
-                       "No se encontró un archivo de herramienta en el índice para copiar automáticamente. "
-                       "Puedes copiar la herramienta manualmente a esta carpeta.")
             self.lbl_staging_info.setText(msg)
             self.b_abrir_staging.setEnabled(True)
-            self.b_lanzar.setEnabled(bool(archivos))
+            try:
+                ejecutables = [n for n in os.listdir(self._ruta_staging) if n.lower().endswith((".exe", ".msi", ".bat", ".cmd"))]
+            except OSError:
+                ejecutables = []
+            self.b_lanzar.setEnabled(bool(ejecutables))
             if hasattr(self, 'b_abrir'):
                 self.b_abrir.setEnabled(True)
             QMessageBox.information(self, "Staging preparado", "La carpeta de staging quedó lista.\n\n" + self._ruta_staging)
@@ -316,7 +318,7 @@ class AsistenteReparacionDialog(QDialog):
                 n for n in os.listdir(carpeta)
                 if n.lower().endswith((".exe", ".msi", ".bat", ".cmd"))
             ]
-            self.b_lanzar.setEnabled(bool(ejecutables))
+            self.b_lanzar.setEnabled(bool(ejecutables) and bool(self._ruta_staging))
         except Exception as exc:
             QMessageBox.warning(self, "Abrir carpeta", str(exc))
 
