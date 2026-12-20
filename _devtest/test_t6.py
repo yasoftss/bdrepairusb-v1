@@ -51,7 +51,7 @@ class TestFirmwareIndexing(unittest.TestCase):
         self.assertEqual(os.path.abspath(self.test_dir), repo.ruta)
 
     def test_escanear_repositorio_incluye_raiz(self):
-        herramientas, mapeos = indice.escanear_repositorio(self.test_dir)
+        herramientas, mapeos = indice.escanear_repositorio(self.test_dir, persistir=False)
         nombres = [h["nombre"] for h in herramientas]
         
         # Debe incluir el ejecutable de la RAÍZ (Bug solucionado)
@@ -78,7 +78,7 @@ class TestFirmwareIndexing(unittest.TestCase):
         self.assertEqual(h_alcor["familia"], "Alcor")
 
     def test_buscar_y_filtrar(self):
-        herramientas, _ = indice.escanear_repositorio(self.test_dir)
+        herramientas, _ = indice.escanear_repositorio(self.test_dir, persistir=False)
         phison_list = indice.indice_por_controlador(herramientas, "Phison")
         self.assertEqual(len(phison_list), 1)
         self.assertEqual(phison_list[0]["nombre"], "MPALL_F1_9000_v372_00.exe")
@@ -86,6 +86,57 @@ class TestFirmwareIndexing(unittest.TestCase):
         busq = indice.buscar_herramientas(herramientas, "tester")
         self.assertEqual(len(busq), 1)
         self.assertEqual(busq[0]["nombre"], "Flash_Drive_Tester_v1.14.exe")
+
+    def test_escaneo_incremental_reusa_hashes(self):
+        import json
+        import unittest.mock as mock
+        tmp = tempfile.mkdtemp(prefix="test_idx_")
+        orig_i, orig_m = indice.RUTA_INDICE, indice.RUTA_MAPEOS
+        indice.RUTA_INDICE = os.path.join(tmp, "indice.json")
+        indice.RUTA_MAPEOS = os.path.join(tmp, "mapeos.json")
+        indice.invalidar_cache()
+        indice._JSON_CACHE.clear()
+        try:
+            h1, _ = indice.escanear_repositorio(self.test_dir)
+            self.assertEqual(len(h1), 3)
+            # El JSON persistido guarda la huella interna para el próximo arranque
+            with open(indice.RUTA_INDICE, encoding="utf-8") as f:
+                guardado = json.load(f)
+            self.assertTrue(any("_mtime_ns" in h for h in guardado))
+            # Segunda pasada desde disco (sin caché): no debe re-hashear nada
+            indice.invalidar_cache()
+            with mock.patch.object(indice, "sha256_fichero",
+                                   side_effect=AssertionError("re-hash inesperado")) as m:
+                h2, _ = indice.refrescar_indice(self.test_dir)
+            self.assertEqual(len(h2), 3)
+            self.assertEqual(m.call_count, 0)
+            # La API pública no expone las claves internas de huella
+            self.assertFalse(any(k.startswith("_") for h in h2 for k in h))
+            # Modificar un archivo: solo ese se rehashea
+            ruta = os.path.join(self.test_dir, "Flash_Drive_Tester_v1.14.exe")
+            with open(ruta, "wb") as f:
+                f.write(b"MZ_fake_exe_root_MODIFICADO")
+            os.utime(ruta, (1234567890.0, 1234567890.0))
+            with mock.patch.object(indice, "sha256_fichero",
+                                   wraps=indice.sha256_fichero) as m2:
+                h3, _ = indice.refrescar_indice(self.test_dir)
+            self.assertEqual(m2.call_count, 1)
+            h_raiz = next(h for h in h3 if h["nombre"] == "Flash_Drive_Tester_v1.14.exe")
+            self.assertEqual(h_raiz["sha256"], indice.sha256_fichero(ruta))
+            # Archivo nuevo: se indexa y se persiste
+            with open(os.path.join(self.test_dir, "nuevo.zip"), "wb") as f:
+                f.write(b"PK_nuevo")
+            h4, _ = indice.refrescar_indice(self.test_dir)
+            self.assertEqual(len(h4), 4)
+            with open(indice.RUTA_INDICE, encoding="utf-8") as f:
+                guardado = json.load(f)
+            self.assertEqual(len(guardado), 4)
+        finally:
+            indice.RUTA_INDICE, indice.RUTA_MAPEOS = orig_i, orig_m
+            indice.invalidar_cache()
+            indice._JSON_CACHE.clear()
+            shutil.rmtree(tmp, ignore_errors=True)
+
 
 if __name__ == "__main__":
     unittest.main()

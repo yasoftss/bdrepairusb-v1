@@ -33,7 +33,7 @@ import threading
 import time
 import traceback
 
-from PyQt5.QtCore import QRectF, QSize, Qt, QT_VERSION_STR, QTimer
+from PyQt5.QtCore import QRectF, QSize, Qt, QT_VERSION_STR, QThread, QTimer, pyqtSignal
 from PyQt5.QtGui import (
     QColor, QFont, QKeySequence, QPainter, QPalette, QPdfWriter, QPen, QIcon,
     QPixmap, QTextDocument,
@@ -1810,6 +1810,36 @@ class CasosChatDialog(QDialog):
                 if rid in self._filas]
 
 
+class _EscaneoFirmwareWorker(QThread):
+    """Escanea el repositorio en segundo plano (incremental) sin bloquear la UI."""
+
+    terminado = pyqtSignal(object, object, float)
+    fallado = pyqtSignal(str)
+
+    def __init__(self, repo_ruta, parent=None):
+        super().__init__(parent)
+        self.repo_ruta = repo_ruta
+        self._cancelado = False
+
+    def cancelar(self):
+        self._cancelado = True
+
+    def _esta_cancelado(self):
+        return self._cancelado
+
+    def run(self):
+        inicio = time.perf_counter()
+        try:
+            herramientas, mapeos = indice.refrescar_indice(
+                self.repo_ruta, cancelar=self._esta_cancelado)
+            if self._cancelado:
+                return
+            self.terminado.emit(herramientas, mapeos, time.perf_counter() - inicio)
+        except Exception as exc:
+            if not self._cancelado:
+                self.fallado.emit(str(exc))
+
+
 class MainWindow(QMainWindow):
     SUGERENCIAS = (
         "Mi USB no deja escribir: que reviso primero?",
@@ -2384,26 +2414,60 @@ class MainWindow(QMainWindow):
         self.txt_busca_fw.textChanged.connect(self._filtrar_firmware_tab)
         barra.addWidget(self.txt_busca_fw, 1)
 
-        b_refrescar = QPushButton("Reescanear / Actualizar índice")
-        b_refrescar.clicked.connect(self._reescanear_firmware)
-        barra.addWidget(b_refrescar)
+        self.b_refrescar_fw = QPushButton("Reescanear / Actualizar índice")
+        self.b_refrescar_fw.setToolTip(
+            "Escaneo incremental en segundo plano: solo recalcula el SHA-256 de los archivos nuevos o modificados."
+        )
+        self.b_refrescar_fw.clicked.connect(self._reescanear_firmware)
+        barra.addWidget(self.b_refrescar_fw)
         lay.addLayout(barra)
 
-        self.tab_firmware = QTableWidget(0, 5)
+        barra_acc = QHBoxLayout()
+        self.lbl_fw_sel = QLabel(
+            "Selecciona una herramienta de la lista para abrir su carpeta o preparar el staging."
+        )
+        self.lbl_fw_sel.setObjectName("muted")
+        self.lbl_fw_sel.setWordWrap(True)
+        barra_acc.addWidget(self.lbl_fw_sel, 1)
+        self.b_fw_abrir = QPushButton("Abrir carpeta")
+        self.b_fw_abrir.setCursor(Qt.PointingHandCursor)
+        self.b_fw_abrir.setEnabled(False)
+        self.b_fw_abrir.clicked.connect(self._fw_abrir_seleccionada)
+        barra_acc.addWidget(self.b_fw_abrir)
+        self.b_fw_stage = QPushButton("Preparar staging")
+        self.b_fw_stage.setCursor(Qt.PointingHandCursor)
+        self.b_fw_stage.setEnabled(False)
+        self.b_fw_stage.clicked.connect(self._fw_stage_seleccionado)
+        barra_acc.addWidget(self.b_fw_stage)
+        lay.addLayout(barra_acc)
+
+        self.tab_firmware = QTableWidget(0, 4)
         self.tab_firmware.setHorizontalHeaderLabels([
-            "Herramienta", "Familia / Carpeta", "Tamaño", "SHA-256", "Acciones"
+            "Herramienta", "Familia / Carpeta", "Tamaño", "SHA-256"
         ])
-        self.tab_firmware.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
-        self.tab_firmware.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeToContents)
-        self.tab_firmware.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeToContents)
-        self.tab_firmware.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeToContents)
-        self.tab_firmware.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeToContents)
+        # OJO: no usar ResizeToContents aqui. Con la tabla visible, Qt recalcula el
+        # ancho de la columna en cada setItem (O(n^2)); con 3.754 filas bloquea la
+        # UI durante minutos. Se usan modos interactivos y se ajusta el ancho una
+        # sola vez al terminar de pintar.
+        cab_fw = self.tab_firmware.horizontalHeader()
+        cab_fw.setSectionResizeMode(0, QHeaderView.Stretch)
+        cab_fw.setSectionResizeMode(1, QHeaderView.Interactive)
+        cab_fw.setSectionResizeMode(2, QHeaderView.Interactive)
+        cab_fw.setSectionResizeMode(3, QHeaderView.Interactive)
+        self.tab_firmware.setColumnWidth(1, 220)
+        self.tab_firmware.setColumnWidth(2, 100)
+        self.tab_firmware.setColumnWidth(3, 180)
         self.tab_firmware.verticalHeader().setVisible(False)
         self.tab_firmware.setAlternatingRowColors(False)
         self.tab_firmware.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.tab_firmware.setSelectionMode(QAbstractItemView.SingleSelection)
         self.tab_firmware.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.tab_firmware.setShowGrid(False)
         self.tab_firmware.verticalHeader().setDefaultSectionSize(40)
+        self.tab_firmware.itemSelectionChanged.connect(self._fw_actualizar_acciones)
+        self.tab_firmware.cellDoubleClicked.connect(
+            lambda _fila, _col: self._fw_abrir_seleccionada()
+        )
         lay.addWidget(self.tab_firmware, 1)
 
         nota = QLabel("🔒 Modo seguro: la herramienta se prepara (staging y SHA-256) sin modificar ni flashear unidades automáticamente.")
@@ -2411,27 +2475,83 @@ class MainWindow(QMainWindow):
         nota.setObjectName("muted")
         lay.addWidget(nota)
 
+        # Estado de la pestaña (carga perezosa al mostrarla por primera vez)
+        self._fw_widget = w
+        self._fw_cargado = False
+        self._fw_worker = None
+        self._fw_avisar_escaneo = False
+        self._fw_herramientas = []
+        self._fw_filas = []
+        self._fw_blobs = []
+        self._fw_mapeos = {}
+        try:
+            self.tabs.currentChanged.connect(self._fw_al_cambiar_pestana)
+        except Exception:
+            pass
         return w
 
-    def _cargar_firmware_tab(self):
+    def _fw_al_cambiar_pestana(self, _idx):
+        """Carga la pestaña Firmware la primera vez que se muestra.
+
+        La tabla se rellena al instante con el índice persistido y, después, se
+        lanza en segundo plano un escaneo incremental para detectar cambios en
+        el repositorio sin congelar la interfaz.
+        """
+        if getattr(self, "_fw_widget", None) is None:
+            return
+        if self.tabs.currentWidget() is not self._fw_widget:
+            return
+        if getattr(self, "_fw_cargado", False):
+            return
+        self._fw_cargado = True
+        self._cargar_firmware_tab()
+        self._iniciar_escaneo_firmware(avisar=False)
+
+    def _cargar_firmware_tab(self, herramientas=None, mapeos=None):
         try:
-            herramientas, mapeos = indice.cargar_indice()
+            if herramientas is None:
+                repo = repositorio.cargar_repo_anclado()
+                repo_ruta = repo.ruta if (repo and getattr(repo, "anclado", False)) else None
+                herramientas, mapeos = indice.cargar_indice_en_memoria(repo_ruta)
             if isinstance(herramientas, dict):
                 mapeos = herramientas.get("mapeos", {}) or {}
                 herramientas = herramientas.get("herramientas", []) or []
             self._fw_herramientas = herramientas or []
             self._fw_mapeos = mapeos or {}
+            # Blob de búsqueda precomputado una sola vez: el filtrado por teclado
+            # se reduce a recorrer cadenas ya en minúsculas.
+            self._fw_blobs = [
+                " ".join([
+                    str(h.get("nombre", "")),
+                    str(h.get("familia", "")),
+                    str(h.get("carpeta", "")),
+                    str(h.get("sha256", "")),
+                    str(h.get("ruta_relativa", "")),
+                ]).lower()
+                for h in self._fw_herramientas
+            ]
             estado_repo = repositorio.obtener_estado_repositorio()
             ruta = estado_repo.get("ruta") or "No configurada"
             msg = estado_repo.get("mensaje", "Desconocido")
+            actualizado = ""
+            try:
+                mtime = os.path.getmtime(indice.RUTA_INDICE)
+                actualizado = " · Índice actualizado: " + time.strftime(
+                    "%d/%m/%Y %H:%M", time.localtime(mtime))
+            except OSError:
+                pass
             estado_txt = (
                 f"<b>Estado:</b> {msg}<br>"
                 f"<b>Ruta:</b> {ruta}<br>"
-                f"<b>Herramientas indexadas:</b> {len(self._fw_herramientas)}"
+                f"<b>Herramientas indexadas:</b> {len(self._fw_herramientas)}{actualizado}"
             )
             if hasattr(self, "lbl_repo_estado"):
                 self.lbl_repo_estado.setText(estado_txt)
-            self._pintar_firmware(self._fw_herramientas)
+            texto = self.txt_busca_fw.text().strip() if hasattr(self, "txt_busca_fw") else ""
+            if texto:
+                self._filtrar_firmware_tab(texto)
+            else:
+                self._pintar_firmware(self._fw_herramientas)
         except Exception as exc:
             if hasattr(self, "lbl_repo_estado"):
                 self.lbl_repo_estado.setText(f"Error cargando índice de firmware: {exc}")
@@ -2440,49 +2560,95 @@ class MainWindow(QMainWindow):
         texto = (texto or "").strip().lower()
         herramientas = getattr(self, "_fw_herramientas", []) or []
         if not texto:
-            filtradas = herramientas
-        else:
-            filtradas = []
-            for h in herramientas:
-                blob = " ".join([
+            self._pintar_firmware(herramientas)
+            return
+        blobs = getattr(self, "_fw_blobs", None)
+        if not blobs or len(blobs) != len(herramientas):
+            blobs = [
+                " ".join([
                     str(h.get("nombre", "")),
                     str(h.get("familia", "")),
                     str(h.get("carpeta", "")),
                     str(h.get("sha256", "")),
                     str(h.get("ruta_relativa", "")),
                 ]).lower()
-                if texto in blob:
-                    filtradas.append(h)
-        self._pintar_firmware(filtradas)
+                for h in herramientas
+            ]
+            self._fw_blobs = blobs
+        self._pintar_firmware([h for h, blob in zip(herramientas, blobs) if texto in blob])
 
     def _pintar_firmware(self, filas):
+        """Vuelca las filas en la tabla sin widgets por fila (mucho más rápido)."""
         filas = list(filas or [])
-        self.tab_firmware.setRowCount(len(filas))
-        for i, r in enumerate(filas):
-            nombre = r.get("nombre") or ""
-            familia = r.get("familia") or r.get("carpeta") or ""
-            tam = int(r.get("tamano", 0) or 0)
-            tam_txt = f"{tam / 1024 / 1024:.2f} MB" if tam >= 1024 * 1024 else f"{tam / 1024:.1f} KB"
-            sha = (r.get("sha256") or "")
-            sha_txt = (sha[:16] + "…") if sha else "—"
-            self._llenar_fila(self.tab_firmware, i, [nombre, familia, tam_txt, sha_txt, ""])
+        self._fw_filas = filas
+        tabla = self.tab_firmware
+        tabla.setUpdatesEnabled(False)
+        try:
+            tabla.clearContents()
+            tabla.setRowCount(len(filas))
+            for i, r in enumerate(filas):
+                nombre = r.get("nombre") or ""
+                familia = r.get("familia") or r.get("carpeta") or ""
+                tam = int(r.get("tamano", 0) or 0)
+                tam_txt = f"{tam / 1024 / 1024:.2f} MB" if tam >= 1024 * 1024 else f"{tam / 1024:.1f} KB"
+                sha = (r.get("sha256") or "")
+                sha_txt = (sha[:16] + "…") if sha else "—"
+                self._llenar_fila(tabla, i, [nombre, familia, tam_txt, sha_txt])
+                item_nombre = tabla.item(i, 0)
+                if item_nombre is not None:
+                    item_nombre.setToolTip(r.get("ruta_relativa") or nombre)
+                item_sha = tabla.item(i, 3)
+                if item_sha is not None and sha:
+                    item_sha.setToolTip(sha)
+        finally:
+            tabla.setUpdatesEnabled(True)
+        # Ajuste de ancho unico (O(n) por columna), no automatico por celda.
+        for col in (1, 2, 3):
+            tabla.resizeColumnToContents(col)
+        self._fw_actualizar_acciones()
 
-            acciones = QWidget()
-            al = QHBoxLayout(acciones)
-            al.setContentsMargins(4, 2, 4, 2)
-            al.setSpacing(6)
-            b_abrir = QPushButton("Abrir carpeta")
-            b_stage = QPushButton("Preparar staging")
-            b_abrir.setCursor(Qt.PointingHandCursor)
-            b_stage.setCursor(Qt.PointingHandCursor)
-            ruta_abs = r.get("ruta_absoluta") or ""
-            carpeta = os.path.dirname(ruta_abs) if ruta_abs else ""
-            b_abrir.clicked.connect(lambda _=False, c=carpeta: self._fw_abrir_carpeta(c))
-            b_stage.clicked.connect(lambda _=False, rr=dict(r): self._fw_preparar_staging(rr))
-            al.addWidget(b_abrir)
-            al.addWidget(b_stage)
-            al.addStretch(1)
-            self.tab_firmware.setCellWidget(i, 4, acciones)
+    def _fw_fila_seleccionada(self):
+        # Basarse en la seleccion real (no en currentRow): tras clearSelection()
+        # currentRow sigue apuntando a una fila aunque no haya nada seleccionado.
+        try:
+            filas_sel = self.tab_firmware.selectionModel().selectedRows()
+        except Exception:
+            filas_sel = []
+        filas = getattr(self, "_fw_filas", []) or []
+        if not filas_sel:
+            return None
+        fila = filas_sel[0].row()
+        if fila is None or fila < 0 or fila >= len(filas):
+            return None
+        return filas[fila]
+
+    def _fw_actualizar_acciones(self):
+        r = self._fw_fila_seleccionada()
+        for nombre in ("b_fw_abrir", "b_fw_stage"):
+            b = getattr(self, nombre, None)
+            if b is not None:
+                b.setEnabled(r is not None)
+        lbl = getattr(self, "lbl_fw_sel", None)
+        if lbl is not None:
+            if r:
+                lbl.setText(f"Seleccionada: {r.get('nombre', '')}")
+            else:
+                lbl.setText(
+                    "Selecciona una herramienta de la lista para abrir su carpeta o preparar el staging."
+                )
+
+    def _fw_abrir_seleccionada(self):
+        r = self._fw_fila_seleccionada()
+        if not r:
+            return
+        ruta_abs = r.get("ruta_absoluta") or ""
+        self._fw_abrir_carpeta(os.path.dirname(ruta_abs) if ruta_abs else "")
+
+    def _fw_stage_seleccionado(self):
+        r = self._fw_fila_seleccionada()
+        if not r:
+            return
+        self._fw_preparar_staging(dict(r))
 
     def _fw_abrir_carpeta(self, carpeta):
         if not carpeta or not os.path.isdir(carpeta):
@@ -2518,8 +2684,10 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Firmware", "No se encontró el archivo. Conecta el repositorio y vuelve a intentar.")
             return
         try:
-            caso_id = "caso_" + __import__("time").strftime("%Y%m%d_%H%M%S_%f")
-            reg = repositorio.preparar_staging(caso_id, [ruta])
+            caso_id = "caso_" + time.strftime("%Y%m%d_%H%M%S_%f")
+            sha_indice = (herramienta or {}).get("sha256") or ""
+            hashes = {os.path.abspath(ruta): sha_indice} if sha_indice else None
+            reg = repositorio.preparar_staging(caso_id, [ruta], hashes=hashes)
             carpeta = reg.get("carpeta") or ""
             sha = ""
             archivos = reg.get("archivos") or []
@@ -2534,27 +2702,73 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             QMessageBox.warning(self, "Firmware", f"No se pudo preparar staging: {exc}")
 
-    def _reescanear_firmware(self):
-        try:
-            repo = repositorio.cargar_repo_anclado()
-            if not repo or not repo.anclado or not repo.ruta or not os.path.isdir(repo.ruta):
+    def _iniciar_escaneo_firmware(self, avisar=True):
+        """Lanza el escaneo incremental del repositorio en un hilo aparte.
+
+        Con `avisar=True` (botón Reescanear) informa del resultado con un diálogo;
+        con `avisar=False` (actualización automática al abrir la pestaña) actualiza
+        la tabla en silencio.
+        """
+        worker = getattr(self, "_fw_worker", None)
+        if worker is not None and worker.isRunning():
+            if avisar:
+                QMessageBox.information(
+                    self, "Firmware",
+                    "Ya hay un escaneo del repositorio en curso. Espera a que termine."
+                )
+            return
+        repo = repositorio.cargar_repo_anclado()
+        if not repo or not getattr(repo, "anclado", False) or not repo.ruta or not os.path.isdir(repo.ruta):
+            if avisar:
                 QMessageBox.warning(
                     self, "Firmware",
                     "No hay repositorio anclado/disponible.\n\nConecta la unidad que contiene el repositorio y asegúrate de que exista el marcador .bdsolutions_root en la raíz."
                 )
-                return
-            QApplication.setOverrideCursor(Qt.WaitCursor)
-            herramientas, mapeos = indice.escanear_repositorio(repo.ruta)
-            indice.guardar_indice(herramientas, mapeos)
-            QApplication.restoreCursor()
-            self._cargar_firmware_tab()
-            QMessageBox.information(self, "Firmware", f"Índice actualizado con éxito. {len(herramientas)} herramientas encontradas.")
-        except Exception as exc:
-            try:
-                QApplication.restoreOverrideCursor()
-            except Exception:
-                pass
-            QMessageBox.critical(self, "Firmware", f"Error al escanear repositorio: {exc}")
+            return
+        self._fw_avisar_escaneo = bool(avisar)
+        boton = getattr(self, "b_refrescar_fw", None)
+        if boton is not None:
+            boton.setEnabled(False)
+        if hasattr(self, "lbl_repo_estado"):
+            self.lbl_repo_estado.setText(
+                "<b>Estado:</b> Escaneando el repositorio en segundo plano… "
+                "puedes seguir usando la aplicación."
+            )
+        worker = _EscaneoFirmwareWorker(repo.ruta, parent=self)
+        worker.terminado.connect(self._fw_escaneo_terminado)
+        worker.fallado.connect(self._fw_escaneo_fallido)
+        worker.finished.connect(self._fw_escaneo_finalizado)
+        self._fw_worker = worker
+        worker.start()
+
+    def _fw_escaneo_terminado(self, herramientas, mapeos, segundos):
+        self._fw_ultimo_escaneo = segundos
+        self._fw_cargado = True
+        self._cargar_firmware_tab(herramientas, mapeos)
+        if getattr(self, "_fw_avisar_escaneo", False):
+            QMessageBox.information(
+                self, "Firmware",
+                f"Índice actualizado con éxito. {len(herramientas)} herramientas encontradas en {segundos:.2f} s."
+            )
+
+    def _fw_escaneo_fallido(self, mensaje):
+        if hasattr(self, "lbl_repo_estado"):
+            self.lbl_repo_estado.setText(
+                f"<b>Error al escanear el repositorio:</b> {mensaje}")
+        if getattr(self, "_fw_avisar_escaneo", False):
+            QMessageBox.critical(self, "Firmware", f"Error al escanear repositorio: {mensaje}")
+
+    def _fw_escaneo_finalizado(self):
+        boton = getattr(self, "b_refrescar_fw", None)
+        if boton is not None:
+            boton.setEnabled(True)
+        worker = getattr(self, "_fw_worker", None)
+        if worker is not None:
+            worker.deleteLater()
+        self._fw_worker = None
+
+    def _reescanear_firmware(self):
+        self._iniciar_escaneo_firmware(avisar=True)
 
     def _tab_marcas(self):
         """Catálogo visual de marcas (Fase 4)."""
@@ -3709,10 +3923,14 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Base de datos", str(exc))
 
     def _llenar_fila(self, tabla, i, vals):
+        fuente = getattr(self, "_fw_fuente_bold", None)
+        if fuente is None:
+            fuente = QFont("Segoe UI", 10, QFont.Bold)
+            self._fw_fuente_bold = fuente
         for j, v in enumerate(vals):
             item = QTableWidgetItem(str(v))
             if j == 0:
-                item.setFont(QFont("Segoe UI", 10, QFont.Bold))
+                item.setFont(fuente)
             tabla.setItem(i, j, item)
 
     def limite_actual(self):
@@ -4296,6 +4514,16 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, evento):
         """Al salir se guarda el diseno y se vuelca la base al fichero."""
+        # Detener el escaneo de firmware en segundo plano antes de destruir la ventana.
+        worker = getattr(self, "_fw_worker", None)
+        if worker is not None:
+            try:
+                worker.cancelar()
+                worker.blockSignals(True)
+                if worker.isRunning():
+                    worker.wait(5000)
+            except Exception:
+                pass
         self._guardar_diseno()
         try:
             self.db.guardar_oculto()

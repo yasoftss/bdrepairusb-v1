@@ -168,6 +168,7 @@ class AsistenteReparacionDialog(QDialog):
     def _herramientas_candidatas(self):
         # prioridad: ruta explícita, luego coincidencia por nombre en índice
         rutas = []
+        self._hash_por_ruta = {}
         ruta_directa = (self.datos_caso.get("ruta_absoluta") or self.datos_caso.get("ruta") or "").strip()
         if ruta_directa and os.path.isfile(ruta_directa):
             rutas.append(ruta_directa)
@@ -175,7 +176,11 @@ class AsistenteReparacionDialog(QDialog):
         familia = (self.datos_caso.get("familia_controlador") or self.datos_caso.get("controlador") or self.datos_caso.get("controller") or "").strip().lower()
         if nombre or familia:
             try:
-                herramientas, _mapeos = indice.cargar_indice()
+                # Usar el índice persistido/caché en proceso sin volver a escanear el
+                # repositorio desde el hilo de la interfaz (la caché lo hace instantáneo).
+                repo = repositorio.cargar_repo_anclado()
+                repo_ruta = repo.ruta if (repo and repo.anclado) else None
+                herramientas, _mapeos = indice.cargar_indice_en_memoria(repo_ruta)
                 if not herramientas:
                     QMessageBox.information(
                         self, "Índice de herramientas vacío",
@@ -196,6 +201,9 @@ class AsistenteReparacionDialog(QDialog):
                         match = True
                     if match and ra not in rutas:
                         rutas.append(ra)
+                        sha = h.get("sha256") or ""
+                        if sha:
+                            self._hash_por_ruta[os.path.abspath(ra)] = sha
                     if len(rutas) >= 6:
                         break
             except Exception as exc:
@@ -276,7 +284,8 @@ class AsistenteReparacionDialog(QDialog):
         try:
             rutas = self._herramientas_candidatas()
             caso_id = "caso_" + time.strftime("%Y%m%d_%H%M%S_%f")
-            registro = repositorio.preparar_staging(caso_id, rutas)
+            registro = repositorio.preparar_staging(
+                caso_id, rutas, hashes=getattr(self, "_hash_por_ruta", None))
             self._ruta_staging = registro.get("carpeta") or repositorio.ruta_staging(caso_id)
             archivos = registro.get("archivos") or []
             omitidos = registro.get("omitidos") or []

@@ -299,40 +299,50 @@ def ruta_staging(caso_id: str) -> str:
     return os.path.join(CARPETA_STAGING, caso_id)
 
 
-def preparar_staging(caso_id: str, archivos: list) -> dict:
-    """Copia archivos al staging de un caso y calcula SHA-256 de cada uno.
+def preparar_staging(caso_id: str, archivos: list,
+                     hashes: Optional[dict] = None) -> dict:
+    """Copia archivos al staging de un caso y obtiene su SHA-256.
 
     `archivos` es una lista de rutas absolutas a ficheros del repositorio.
+    `hashes` es un mapa opcional {ruta_origen: sha256} (normalmente tomado del
+    índice de herramientas): si contiene un hash válido para el origen, se reusa
+    en lugar de volver a leer el archivo copiado en staging.
     Devuelve un resumen con las rutas de staging y sus hashes, incluyendo
     los archivos omitidos por colisión (ya existen en staging).
     """
     carpeta = ruta_staging(caso_id)
     os.makedirs(carpeta, exist_ok=True)
+    hashes = hashes or {}
 
     preparado = []
     omitidos = []
     for origen in archivos:
-        if not os.path.isfile(origen):
+        origen_abs = os.path.abspath(origen) if origen else origen
+        if not origen_abs or not os.path.isfile(origen_abs):
             continue
-        nombre = os.path.basename(origen)
+        nombre = os.path.basename(origen_abs)
         destino = os.path.join(carpeta, nombre)
         # Evitar sobrescritura silenciosa: si ya existe, se omite (colisión).
         if os.path.exists(destino):
             omitidos.append({
                 "nombre": nombre,
-                "origen": origen,
+                "origen": origen_abs,
                 "motivo": "ya_existe_en_staging",
             })
             continue
         try:
-            shutil.copy2(origen, destino)
+            shutil.copy2(origen_abs, destino)
         except (OSError, shutil.Error):
             continue
+        # Reusar el SHA-256 del índice si lo tenemos; si no, calcularlo del destino.
+        sha = hashes.get(origen_abs) or hashes.get(origen) or ""
+        if not sha:
+            sha = sha256_fichero(destino)
         preparado.append({
             "nombre": nombre,
-            "origen": origen,
+            "origen": origen_abs,
             "destino": destino,
-            "sha256": sha256_fichero(destino),
+            "sha256": sha,
             "tamano": os.path.getsize(destino),
         })
 
