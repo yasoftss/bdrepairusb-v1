@@ -5,6 +5,12 @@ Desarrollada por **Yasoft Soluciones Seguras**.
 
 **Versión 2.1**
 
+## Vista previa
+
+<p align="center">
+  <img src="./assets-bdsolutionsusb.png" alt="Interfaz de BDSolutionsUSB para soluciones por controlador" width="900">
+</p>
+
 ## Novedades principales (v2.1)
 
 - Interfaz moderna en español, pensada para técnicos novatos y avanzados.
