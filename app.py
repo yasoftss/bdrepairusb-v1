@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-BDSolutionsUSB - Aplicación de escritorio para diagnóstico y reparación de memorias USB/microSD.
+BDSolutionsUSB - Base de datos de casos resueltos de memorias USB/microSD para diagnóstico rápido y reparación con herramientas de firmware de los controladores.
 
 Tablas de la BD:
 - soluciones(id, marca, capacidad, controlador, controller_number,
@@ -1451,7 +1451,7 @@ class AcercaDialog(QDialog):
         accent = TEMAS.get(tema, TEMAS["oscuro"]).get("accent", "#35C46B")
         tit = QLabel(
             "<span style='font-size:22px; font-weight:800;'>BDSolutionsUSB</span>"
-            f"<br><span style='color:{sec};'>Diagnóstico y reparación de memorias USB y microSD</span>"
+            f"<br><span style='color:{sec};'>Base de datos de casos resueltos · Diagnóstico y reparación de memorias USB y microSD</span>"
             f"<br><span style='color:{accent}; font-weight:600;'>Yasoft Soluciones Seguras</span>"
         )
         tit.setTextFormat(Qt.RichText)
@@ -2822,7 +2822,7 @@ class MainWindow(QMainWindow):
         titulo = QLabel("\U0001f6e0  Herramientas USB y MicroSD")
         titulo.setObjectName("section_title")
         lay.addWidget(titulo)
-        pista = QLabel("MPTools, utilidades de diagnóstico y de gestión. Desde Ayuda puedes comprobar versiones y mantener el catálogo actualizado.")
+        pista = QLabel("Herramientas de firmware de los controladores y utilidades de diagnóstico. Desde Ayuda puedes comprobar versiones y mantener el catálogo actualizado.")
         pista.setWordWrap(True)
         pista.setObjectName("muted")
         lay.addWidget(pista)

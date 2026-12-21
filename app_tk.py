@@ -2513,8 +2513,7 @@ class App(tk.Tk):
                   font=("Segoe UI", 16, "bold")).pack(anchor="w")
         ttk.Label(cab, text="Version %s" % APP_VERSION,
                   font=("Segoe UI", 11)).pack(anchor="w")
-        ttk.Label(cab, text="Controladores, marcas y proteccion contra "
-                            "escritura de memorias USB",
+        ttk.Label(cab, text="Base de datos de casos resueltos de memorias USB y microSD",
                   foreground="#5f7a63").pack(anchor="w")
 
         est = licencia.estado()

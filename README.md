@@ -1,9 +1,19 @@
 # BDSolutionsUSB
 
-**BDSolutionsUSB** es una aplicación de escritorio para diagnóstico y reparación de memorias USB y microSD, con enfoque en casos de protección contra escritura y recuperación guiada.
+**BDSolutionsUSB** es una **base de datos de casos resueltos de memorias USB y microSD** pensada para el **diagnóstico rápido** de fallas comunes —sobre todo la **protección contra escritura**— y para llegar a la **reparación con las herramientas de firmware de los controladores**.
+
+En la práctica responde tres preguntas: qué le pasa a la memoria, qué caso real se parece al que tienes delante y qué herramienta de firmware funcionó para repararlo. No es un flasheador automático: es la fuente de conocimiento y el flujo seguro que te lleva a la herramienta correcta.
 Desarrollada por **Yasoft Soluciones Seguras**.
 
 **Versión 2.1**
+
+## ¿Qué aporta al técnico?
+
+- **Diagnóstico rápido:** localiza en segundos casos iguales o parecidos por marca, controlador, Flash ID, capacidad o herramienta.
+- **Fuente de casos resueltos:** cada ficha conserva la marca, el controlador, el Flash ID, la herramienta que funcionó y el resultado real.
+- **Reparación con firmware:** identifica el controlador y te lleva a la herramienta de firmware del fabricante (MPTool y utilidades equivalentes) adecuada para esa memoria.
+- **Criterio, no improvisación:** tips por familia de controlador, ranking de efectividad y checklist de seguridad antes de tocar el dispositivo.
+- **Aprende de cada reparación:** los casos que registras alimentan las estadísticas y ayudan al siguiente técnico.
 
 ## Vista previa
 

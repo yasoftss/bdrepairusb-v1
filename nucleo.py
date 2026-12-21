@@ -1924,6 +1924,12 @@ def mensaje_html(t, texto):
 # `**texto**` en la fuente = negrita en HTML y texto llano en tkinter.
 
 AYUDA_SECCIONES = (
+    ("Que es BDSolutionsUSB", [
+        "**BDSolutionsUSB es una base de datos de casos resueltos de memorias USB y microSD.** Sirve para **diagnosticar rapido** una falla comun (proteccion contra escritura, deteccion incorrecta, capacidad falsa o dano logico) y para **llegar a la reparacion con las herramientas de firmware de los controladores**.",
+        "Cada caso guarda la **marca**, el **controlador**, el **Flash ID**, la **herramienta que funciono** y el **resultado real**. Al buscar una memoria parecida ves que se hizo antes y con que se resolvio.",
+        "**No es un flasheador automatico.** La app identifica, ordena y prepara la herramienta de firmware adecuada (MPTool y utilidades equivalentes); el flasheo lo ejecuta el tecnico de forma manual y controlada.",
+        "Tambien aprende de tu trabajo: los casos y resultados que registras alimentan el **ranking de efectividad** y las recomendaciones para el proximo tecnico.",
+    ]),
     ("Primeros pasos", [
         "**0. Respalda la base cifrada antes de cambiar nada.** El archivo "
         "**datos.bin** contiene toda la base de datos. Antes de agregar, "
