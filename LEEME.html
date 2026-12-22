@@ -3,161 +3,433 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Guía rápida de BDSolutionsUSB 2.2: base de datos de casos resueltos de memorias USB y microSD, ChipGenius incluido y reparación segura con firmware.">
   <title>Léeme — BDSolutionsUSB 2.2 | Yasoft Soluciones Seguras</title>
   <style>
     :root{
-      --bg:#0b110d; --bg2:#111a14; --card:#151f18; --card2:#18241c;
-      --line:#24362a; --text:#e7f3ea; --muted:#9bb5a3; --accent:#35c46b; --accent2:#7ee2a3;
-      --warn:#f2c46d; --danger:#ff8b8b; --radius:16px;
+      --bg:#0b110d; --bg2:#0f1712; --card:#151f18; --card2:#18241c;
+      --line:#24362a; --line2:#2f4a38; --text:#e7f3ea; --soft:#cfe3d5; --muted:#9bb5a3;
+      --accent:#35c46b; --accent2:#7ee2a3; --warn:#f2c46d; --danger:#ff8b8b;
+      --radius:18px; --radius-sm:12px; --max:1120px;
+      --shadow:0 18px 40px rgba(0,0,0,.35);
+      --mono:Consolas,"Cascadia Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+      --sans:"Segoe UI",Inter,system-ui,-apple-system,sans-serif;
     }
     *{box-sizing:border-box}
-    body{margin:0;font-family:Segoe UI,Inter,system-ui,-apple-system,sans-serif;background:linear-gradient(180deg,#0b110d 0%,#0f1712 100%);color:var(--text);line-height:1.55}
-    .wrap{max-width:1100px;margin:0 auto;padding:32px 20px 56px}
-    .hero{background:linear-gradient(135deg,rgba(53,196,107,.16),rgba(53,196,107,.03));border:1px solid #2a5a3a;border-radius:24px;padding:28px 28px 24px;margin-bottom:22px}
-    .brand{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-    .logo{width:54px;height:54px;border-radius:14px;background:#14301d;border:1px solid #2f6a43;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--accent2);font-size:20px}
-    h1{margin:0;font-size:30px;letter-spacing:.2px}
-    .sub{color:var(--muted);margin-top:6px}
-    .badges{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
-    .badge{padding:7px 12px;border-radius:999px;background:#132219;border:1px solid #2a4a36;color:#cfe8d7;font-size:13px}
-    .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
-    .card{grid-column:span 12;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
-    @media(min-width:900px){.span6{grid-column:span 6}.span4{grid-column:span 4}.span8{grid-column:span 8}}
-    h2{margin:0 0 12px;font-size:20px;color:#f2fbf5}
-    h3{margin:16px 0 8px;font-size:15px;color:#dff2e5}
-    p{margin:0 0 10px;color:#d9e8de}
+    html{scroll-behavior:smooth;scroll-padding-top:86px;-webkit-text-size-adjust:100%}
+    body{
+      margin:0;font-family:var(--sans);line-height:1.6;color:var(--text);
+      background:
+        radial-gradient(900px 420px at 85% -8%, rgba(53,196,107,.13), transparent 60%),
+        radial-gradient(700px 380px at -10% 12%, rgba(53,196,107,.07), transparent 60%),
+        linear-gradient(180deg,#0b110d 0%,#0e1611 60%,#0b110d 100%);
+      background-attachment:fixed;
+    }
+    a{color:var(--accent2);text-underline-offset:3px}
+    a:hover{color:#a9f0c4}
+    :focus-visible{outline:2px solid var(--accent2);outline-offset:3px;border-radius:6px}
+    .salto{position:absolute;left:-999px;top:10px;z-index:50;background:var(--accent);color:#04150b;padding:10px 14px;border-radius:10px;font-weight:700}
+    .salto:focus{left:12px}
+    .ico{width:1.15em;height:1.15em;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
+    .sprite{position:absolute;width:0;height:0;overflow:hidden}
+
+    /* barra de progreso */
+    .barra{position:fixed;inset:0 0 auto 0;height:3px;background:transparent;z-index:40;pointer-events:none}
+    .barra span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:0 3px 3px 0}
+    .js .barra span{transition:width .08s linear}
+
+    /* cabecera pegajosa */
+    .cabecera{position:sticky;top:0;z-index:30;background:rgba(11,17,13,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+    .cabecera-in{max-width:var(--max);margin:0 auto;padding:10px 18px;display:flex;align-items:center;gap:14px}
+    .marca-mini{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:.2px;color:var(--text);text-decoration:none;white-space:nowrap}
+    .marca-mini .sello{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:#14301d;border:1px solid #2f6a43;color:var(--accent2);font-size:11px;font-weight:800}
+    .indice{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;padding:2px 0;flex:1;min-width:0}
+    .indice a{color:var(--soft);text-decoration:none;font-size:13.5px;padding:7px 11px;border-radius:999px;white-space:nowrap;border:1px solid transparent}
+    .indice a:hover{background:#132219;border-color:var(--line2);color:var(--text)}
+    .indice a.activo{background:#14301d;border-color:#2f6a43;color:var(--accent2);font-weight:600}
+
+    .wrap{max-width:var(--max);margin:0 auto;padding:26px 18px 60px}
+    main{display:block}
+
+    /* portada */
+    .hero{position:relative;overflow:hidden;border:1px solid #2a5a3a;border-radius:26px;padding:34px 32px 30px;margin-bottom:22px;background:linear-gradient(135deg,rgba(53,196,107,.18),rgba(53,196,107,.03) 55%,rgba(53,196,107,.06));box-shadow:var(--shadow)}
+    .hero::after{content:"";position:absolute;right:-90px;top:-90px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(53,196,107,.22),transparent 65%);pointer-events:none}
+    .brand{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+    .logo{width:62px;height:62px;border-radius:18px;background:#14301d;border:1px solid #2f6a43;display:grid;place-items:center;color:var(--accent2);box-shadow:inset 0 0 0 1px rgba(126,226,163,.08)}
+    .logo .ico{width:32px;height:32px;stroke-width:1.6}
+    h1{margin:0;font-size:clamp(1.9rem,4.6vw,2.7rem);line-height:1.1;letter-spacing:-.4px}
+    .sub{color:var(--soft);margin-top:8px;max-width:70ch;font-size:1.02rem}
+    .badges{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
+    .badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#102018;border:1px solid #2a4a36;color:#cfe8d7;font-size:12.5px;white-space:nowrap}
+    .badge .ico{width:1em;height:1em}
+    .badge.destacado{background:#14301d;border-color:#2f6a43;color:var(--accent2);font-weight:600}
+    .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+    .boton{display:inline-flex;align-items:center;gap:8px;padding:11px 17px;border-radius:12px;text-decoration:none;font-weight:650;font-size:14.5px;border:1px solid transparent;transition:transform .15s ease,background .15s ease,border-color .15s ease}
+    .boton.primario{background:linear-gradient(180deg,#3fd27a,#2aa95b);color:#04150b;box-shadow:0 8px 22px rgba(53,196,107,.25)}
+    .boton.primario:hover{color:#04150b;background:linear-gradient(180deg,#52dc8a,#31b866)}
+    .boton.secundario{background:#102018;border-color:var(--line2);color:var(--text)}
+    .boton.secundario:hover{border-color:#3f7a55;background:#132219}
+    .js .boton:hover{transform:translateY(-1px)}
+
+    /* secciones */
+    .seccion{margin:18px 0;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px 24px 22px;scroll-margin-top:86px}
+    .seccion.destacada{border-color:#2c5d3e;background:linear-gradient(180deg,#16241b,#131d16)}
+    .eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent2);font-weight:700;margin-bottom:6px}
+    h2{margin:0 0 8px;font-size:clamp(1.25rem,2.4vw,1.55rem);line-height:1.25;color:#f2fbf5;letter-spacing:-.2px}
+    h3{margin:0 0 6px;font-size:1.02rem;color:#e4f5e9}
+    .resultado{color:var(--soft);margin:0 0 16px;max-width:78ch}
+    p{margin:0 0 10px;color:var(--soft)}
     ul{margin:8px 0 0 20px;padding:0}
-    li{margin:7px 0;color:#d9e8de}
+    li{margin:7px 0;color:var(--soft)}
+    strong{color:var(--text)}
     .muted{color:var(--muted)}
     .ok{color:var(--accent2);font-weight:600}
     .warn{color:var(--warn);font-weight:600}
-    .kbd{display:inline-block;padding:1px 7px;border-radius:6px;border:1px solid #355242;background:#122018;color:#dff2e5;font-family:Consolas,ui-monospace,monospace;font-size:12px}
-    .callout{padding:14px 16px;border-radius:12px;border:1px solid #3a5a45;background:#122018}
+    code{background:#0f1913;border:1px solid #284334;padding:1px 6px;border-radius:6px;color:#d6efe0;font-family:var(--mono);font-size:.86em;word-break:break-word}
+    .kbd{display:inline-block;padding:1px 7px;border-radius:6px;border:1px solid #355242;background:#122018;color:#dff2e5;font-family:var(--mono);font-size:12px}
+
+    /* llamadas */
+    .callout{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:var(--radius-sm);border:1px solid #3a5a45;background:#122018;margin:14px 0}
+    .callout .ico{margin-top:3px;color:var(--accent2)}
     .callout.warnbox{border-color:#6a5a2a;background:#1b1a12}
-    .steps{counter-reset:step;list-style:none;margin-left:0}
-    .steps li{counter-increment:step;position:relative;padding-left:42px;margin:12px 0}
-    .steps li::before{content:counter(step);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:8px;background:#173522;border:1px solid #2f6a43;color:var(--accent2);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
-    code{background:#0f1913;border:1px solid #284334;padding:2px 6px;border-radius:6px;color:#d6efe0;font-family:Consolas,ui-monospace,monospace;font-size:12px}
-    .footer{margin-top:20px;color:var(--muted);font-size:13px;text-align:center}
-    a{color:var(--accent2)}
-    .table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
-    .table th,.table td{padding:10px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-    .table th{color:#cfe8d7;font-weight:600}
+    .callout.warnbox .ico{color:var(--warn)}
+    .callout p:last-child{margin-bottom:0}
+
+    /* rejillas de tarjetas */
+    .rejilla{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:14px}
+    .mini{background:var(--card2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:16px}
+    .mini h3{display:flex;align-items:center;gap:8px}
+    .mini h3 .ico{color:var(--accent2)}
+    .mini p{margin:0;font-size:14.5px}
+    .mini .num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;background:#173522;border:1px solid #2f6a43;color:var(--accent2);font-size:12px;font-weight:700}
+
+    /* pasos */
+    .pasos{counter-reset:paso;list-style:none;margin:12px 0 0;padding:0}
+    .pasos li{counter-increment:paso;position:relative;padding-left:46px;margin:13px 0;color:var(--soft)}
+    .pasos li::before{content:counter(paso);position:absolute;left:0;top:-1px;width:30px;height:30px;border-radius:9px;background:#173522;border:1px solid #2f6a43;color:var(--accent2);display:grid;place-items:center;font-weight:700;font-size:13px}
+
+    /* diagrama ChipGenius */
+    .flujo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 6px;counter-reset:flujo}
+    .paso-flujo{position:relative;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:16px 14px 14px}
+    .paso-flujo::before{counter-increment:flujo;content:counter(flujo);position:absolute;top:-11px;left:14px;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:#1c4029;border:1px solid #3a7a51;color:var(--accent2);font-weight:700;font-size:12.5px}
+    .paso-flujo .ico{width:26px;height:26px;color:var(--accent2);margin-bottom:8px;stroke-width:1.6}
+    .paso-flujo h3{font-size:14.5px;margin-bottom:4px}
+    .paso-flujo p{font-size:13.5px;margin:0;color:var(--soft)}
+    .paso-flujo:not(:last-child)::after{content:"";position:absolute;right:-10px;top:50%;width:8px;height:8px;border-top:2px solid #3f7a55;border-right:2px solid #3f7a55;transform:translateY(-50%) rotate(45deg)}
+    @media (max-width:860px){
+      .flujo{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .paso-flujo:nth-child(2)::after{display:none}
+    }
+    @media (max-width:520px){
+      .flujo{grid-template-columns:1fr}
+      .paso-flujo::after{display:none}
+    }
+
+    /* filas de comando con botón copiar */
+    .cmd-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#0f1913;border:1px solid #284334;border-radius:11px;padding:10px 12px;margin:10px 0}
+    .cmd-row code{background:transparent;border:0;padding:0;font-size:13.5px;color:#d9f2e3;flex:1 1 220px;min-width:0;word-break:break-all}
+    .copiar{border:1px solid #355242;background:#122018;color:var(--soft);font-family:var(--sans);font-size:12.5px;font-weight:600;padding:6px 11px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+    .copiar:hover{border-color:#3f7a55;color:var(--text);background:#16281d}
+    .copiar.hecho{border-color:#3a7a51;color:var(--accent2);background:#14301d}
+    .copiar .ico{width:14px;height:14px}
+
+    /* novedades */
+    .novedades{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+    .novedades li{display:flex;gap:10px;align-items:flex-start;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0}
+    .novedades li .ico{color:var(--accent2);margin-top:3px}
+    .novedades li p{margin:0;font-size:14.5px}
+
+    /* glosario */
+    .glosario{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-top:14px}
+    details.termino{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:0 14px}
+    details.termino summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:13px 0;font-weight:650;color:var(--text)}
+    details.termino summary::-webkit-details-marker{display:none}
+    details.termino summary::after{content:"+";margin-left:auto;color:var(--accent2);font-size:18px;line-height:1}
+    details.termino[open] summary::after{content:"−"}
+    details.termino summary .ico{color:var(--accent2)}
+    details.termino .cuerpo{padding:0 0 13px;border-top:1px dashed var(--line);padding-top:11px;font-size:14.5px}
+    details.termino .cuerpo p{margin:0 0 8px}
+    details.termino .cuerpo p:last-child{margin:0}
+    .etiqueta{display:inline-block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--accent2);margin-right:6px}
+
+    /* licencia */
+    .licencia{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:14px}
+    .dato{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px}
+    .dato .rotulo{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+    .dato .valor{font-size:1.12rem;font-weight:700;color:#f2fbf5;margin-top:4px;font-variant-numeric:tabular-nums}
+
+    /* pie */
+    .pie{margin-top:26px;padding-top:18px;border-top:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;color:var(--muted);font-size:13px}
+    .pie a{color:var(--accent2)}
+    .aviso-copia{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(16px);background:#14301d;border:1px solid #3a7a51;color:var(--accent2);padding:9px 15px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;z-index:45;box-shadow:var(--shadow)}
+    .js .aviso-copia{transition:opacity .18s ease,transform .18s ease}
+    .aviso-copia.visible{opacity:1;transform:translateX(-50%) translateY(0)}
+
+    @media (max-width:700px){
+      .wrap{padding:18px 14px 46px}
+      .hero{padding:24px 20px 22px;border-radius:20px}
+      .seccion{padding:20px 17px 18px;border-radius:16px}
+      .cabecera-in{padding:9px 14px}
+      .marca-mini span.txt{display:none}
+      html{scroll-padding-top:74px}
+      .seccion{scroll-margin-top:74px}
+    }
+    @media (max-width:420px){
+      .badge{font-size:11.5px;padding:5px 9px}
+      .brand{gap:12px}
+      .logo{width:52px;height:52px;border-radius:15px}
+    }
+    @media (prefers-reduced-motion: reduce){
+      html{scroll-behavior:auto}
+      *,*::before,*::after{transition:none !important;animation:none !important}
+      .js .boton:hover{transform:none}
+    }
+    @media print{
+      .cabecera,.barra,.aviso-copia,.copiar,.cta{display:none !important}
+      body{background:#fff;color:#111}
+      .seccion,.hero,.mini,.paso-flujo,.dato,details.termino{background:#fff;border-color:#bbb;box-shadow:none}
+      h1,h2,h3,strong,p,li,code{color:#111}
+    }
   </style>
 </head>
 <body>
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-usb" viewBox="0 0 24 24"><path d="M12 21V5"/><path d="M9 8l3-3 3 3"/><circle cx="12" cy="4" r="1.4"/><path d="M12 13l4-2.5V8"/><rect x="15" y="5.5" width="3" height="3" rx=".6"/><path d="M12 17l-4-2.5V11"/><circle cx="7.5" cy="10" r="1.5"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></symbol>
+    <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 6.5"/></symbol>
+    <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3l7 3v5.5c0 4.3-2.9 7.9-7 9.5-4.1-1.6-7-5.2-7-9.5V6l7-3z"/><path d="M9 12l2 2 4-4.5"/></symbol>
+    <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 4l9 15.5H3L12 4z"/><path d="M12 10v4.2"/><circle cx="12" cy="17" r=".6"/></symbol>
+    <symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+    <symbol id="i-libro" viewBox="0 0 24 24"><path d="M4 5.5c2.8-.8 5.4-.5 8 1 2.6-1.5 5.2-1.8 8-1V19c-2.8-.8-5.4-.5-8 1-2.6-1.5-5.2-1.8-8-1V5.5z"/><path d="M12 6.5V20"/></symbol>
+    <symbol id="i-llave" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2.5 2.5M14 9l2 2"/></symbol>
+    <symbol id="i-carpeta" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></symbol>
+    <symbol id="i-candado" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+    <symbol id="i-datos" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></symbol>
+    <symbol id="i-rayo" viewBox="0 0 24 24"><path d="M13 3L5 13.5h5.5L10 21l8.5-11H13l0-7z"/></symbol>
+    <symbol id="i-flecha" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-arriba" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-caja" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
+    <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-lista" viewBox="0 0 24 24"><path d="M8 7h12M8 12h12M8 17h12"/><circle cx="4" cy="7" r=".9"/><circle cx="4" cy="12" r=".9"/><circle cx="4" cy="17" r=".9"/></symbol>
+  </svg>
+
+  <a class="salto" href="#contenido">Saltar al contenido</a>
+  <div class="barra" aria-hidden="true"><span id="progreso"></span></div>
+
+  <header class="cabecera">
+    <div class="cabecera-in">
+      <a class="marca-mini" href="#portada" aria-label="BDSolutionsUSB 2.2, volver a la portada">
+        <span class="sello" aria-hidden="true">BD</span>
+        <span class="txt">BDSolutionsUSB</span>
+      </a>
+      <nav class="indice" id="indice" aria-label="Índice de la guía">
+        <a href="#inicio">Inicio rápido</a>
+        <a href="#chipgenius">ChipGenius</a>
+        <a href="#flujo">Flujo seguro</a>
+        <a href="#modulos">Módulos</a>
+        <a href="#firmware">Firmware</a>
+        <a href="#datos">Datos</a>
+        <a href="#glosario">Glosario</a>
+        <a href="#instalacion">Instalación</a>
+        <a href="#licencia">Licencia</a>
+      </nav>
+    </div>
+  </header>
+
   <div class="wrap">
-    <section class="hero">
+    <section class="hero" id="portada" aria-labelledby="titulo">
       <div class="brand">
-        <div class="logo">BD</div>
+        <div class="logo" aria-hidden="true"><svg class="ico"><use href="#i-usb"></use></svg></div>
         <div>
-          <h1>BDSolutionsUSB 2.2</h1>
+          <h1 id="titulo">BDSolutionsUSB 2.2</h1>
           <div class="sub">Base de datos de casos resueltos para el diagnóstico rápido y la reparación guiada de memorias USB y microSD, incluidas las protegidas contra escritura. Desarrollado por <strong>Yasoft Soluciones Seguras</strong>.</div>
         </div>
       </div>
       <div class="badges">
-        <span class="badge">Versión 2.2</span>
-        <span class="badge">Base de datos de casos resueltos</span>
+        <span class="badge destacado"><svg class="ico" aria-hidden="true"><use href="#i-rayo"></use></svg>Versión 2.2</span>
+        <span class="badge"><svg class="ico" aria-hidden="true"><use href="#i-datos"></use></svg>Base de datos de casos resueltos</span>
         <span class="badge">Interfaz en español</span>
-        <span class="badge">Modo seguro: preparar, no flashear</span>
-        <span class="badge">ChipGenius incluido</span>
+        <span class="badge"><svg class="ico" aria-hidden="true"><use href="#i-escudo"></use></svg>Modo seguro: preparar, no flashear</span>
+        <span class="badge destacado"><svg class="ico" aria-hidden="true"><use href="#i-chip"></use></svg>ChipGenius incluido</span>
         <span class="badge">Windows</span>
+      </div>
+      <div class="cta">
+        <a class="boton primario" href="#inicio"><svg class="ico" aria-hidden="true"><use href="#i-rayo"></use></svg>Empezar en 60 segundos</a>
+        <a class="boton secundario" href="#chipgenius"><svg class="ico" aria-hidden="true"><use href="#i-chip"></use></svg>Cómo funciona ChipGenius</a>
       </div>
     </section>
 
-    <div class="grid">
-      <section class="card span8">
-        <h2>¿Qué es BDSolutionsUSB?</h2>
+    <main id="contenido">
+      <section class="seccion" id="que-es" aria-labelledby="t-que-es">
+        <span class="eyebrow"><svg class="ico" aria-hidden="true"><use href="#i-libro"></use></svg>En una frase</span>
+        <h2 id="t-que-es">¿Qué es BDSolutionsUSB?</h2>
+        <p class="resultado">Deja de empezar de cero con cada memoria: busca el caso, entiende la falla y llega a la herramienta correcta.</p>
         <p>BDSolutionsUSB es, ante todo, una <strong>base de datos de casos resueltos de memorias USB y microSD</strong>. Sirve para <strong>diagnosticar rápido</strong> una falla común —protección contra escritura, detección incorrecta, capacidad falsa o daño lógico— y para <strong>llegar a la reparación con las herramientas de firmware de los controladores</strong>. Cada caso conserva la marca, el controlador, el Flash ID, la herramienta que funcionó y el resultado real, de modo que el técnico no empieza de cero.</p>
-        <div class="callout warnbox" style="margin-top:12px">
-          <span class="warn">Importante (modo seguro):</span> la aplicación <strong>no flashea</strong> ni ejecuta automáticamente procesos de bajo nivel. Identifica el caso, prepara la herramienta de firmware adecuada, calcula SHA-256, crea staging por caso y abre la carpeta para que el técnico ejecute el proceso manualmente cuando corresponda.
+        <div class="callout warnbox">
+          <svg class="ico" aria-hidden="true"><use href="#i-alerta"></use></svg>
+          <p><span class="warn">Importante (modo seguro):</span> la aplicación <strong>no flashea</strong> ni ejecuta automáticamente procesos de bajo nivel. Identifica el caso, prepara la herramienta de firmware adecuada, calcula SHA-256, crea staging por caso y abre la carpeta para que el técnico ejecute el proceso manualmente cuando corresponda.</p>
         </div>
       </section>
 
-      <section class="card span4">
-        <h2>Inicio rápido</h2>
-        <ul class="steps">
-          <li>Abre la app y revisa la pestaña <strong>Soluciones</strong>.</li>
+      <section class="seccion" id="inicio" aria-labelledby="t-inicio">
+        <span class="eyebrow"><svg class="ico" aria-hidden="true"><use href="#i-reloj"></use></svg>Inicio rápido</span>
+        <h2 id="t-inicio">De cero a reparar en cinco pasos</h2>
+        <p class="resultado">En menos de un minuto tienes la memoria identificada y el caso listo para trabajarlo.</p>
+        <ol class="pasos">
+          <li><strong>Abre la app</strong> y revisa la pestaña <strong>Soluciones</strong>.</li>
           <li>En <strong>Firmware</strong>, selecciona la carpeta raíz del repositorio (debe contener <code>.bdsolutions_root</code>) y pulsa <strong>Reescanear</strong> si es necesario.</li>
           <li>Pulsa <strong>Nuevo caso</strong> y luego <strong>Detectar USB con ChipGenius</strong>: copia el informe de ChipGenius (Ctrl+C) o guárdalo en un <code>.txt</code> y pulsa <strong>Leer informe</strong> para rellenar el caso.</li>
           <li>Selecciona el caso recomendado.</li>
-          <li>Pulsa <strong>🧙 Asistente Guiado</strong> y sigue los pasos.</li>
-        </ul>
+          <li>Pulsa <strong>Asistente Guiado</strong> y sigue los pasos.</li>
+        </ol>
       </section>
 
-      <section class="card span12">
-        <h2>Lo que la base de datos pone en tus manos</h2>
-        <table class="table">
-          <tr><th>Necesidad del técnico</th><th>Cómo responde BDSolutionsUSB</th></tr>
-          <tr><td><strong>Diagnóstico rápido</strong></td><td>Búsqueda por marca, controlador, Flash ID, capacidad o herramienta: en segundos encuentras casos iguales o parecidos al que tienes delante.</td></tr>
-          <tr><td><strong>Casos resueltos reales</strong></td><td>Fuente de experiencias de reparación con el controlador identificado, la herramienta que funcionó y el estado final del caso.</td></tr>
-          <tr><td><strong>Reparación con firmware</strong></td><td>Te lleva a la herramienta de firmware del fabricante del controlador (MPTool y utilidades equivalentes) adecuada para esa memoria, con staging y SHA-256.</td></tr>
-          <tr><td><strong>Criterio profesional</strong></td><td>Tips por familia de controlador, ranking de efectividad y checklist de seguridad antes de tocar el dispositivo.</td></tr>
-        </table>
+      <section class="seccion destacada" id="chipgenius" aria-labelledby="t-chipgenius">
+        <span class="eyebrow"><svg class="ico" aria-hidden="true"><use href="#i-chip"></use></svg>Lo nuevo de la 2.2</span>
+        <h2 id="t-chipgenius">ChipGenius dentro de «Nuevo caso»</h2>
+        <p class="resultado">Conectas la memoria, pulsas un botón y el caso se rellena con lo que ChipGenius lee de verdad: sin copiar a mano ni inventar datos.</p>
+
+        <div class="flujo" aria-label="Proceso de detección con ChipGenius en cuatro pasos">
+          <div class="paso-flujo">
+            <svg class="ico" aria-hidden="true"><use href="#i-usb"></use></svg>
+            <h3>Conecta</h3>
+            <p>Enchufa la memoria USB o microSD al equipo antes de abrir el caso.</p>
+          </div>
+          <div class="paso-flujo">
+            <svg class="ico" aria-hidden="true"><use href="#i-chip"></use></svg>
+            <h3>Detecta</h3>
+            <p>Pulsa <strong>Detectar USB con ChipGenius</strong>. La app lo lanza y ChipGenius pide su propio UAC al abrirse.</p>
+          </div>
+          <div class="paso-flujo">
+            <svg class="ico" aria-hidden="true"><use href="#i-copiar"></use></svg>
+            <h3>Copia o guarda</h3>
+            <p>Copia el informe con Ctrl+C (la app lo detecta sola) o guárdalo como <code>.txt</code> y pulsa <strong>Leer informe</strong>.</p>
+          </div>
+          <div class="paso-flujo">
+            <svg class="ico" aria-hidden="true"><use href="#i-check"></use></svg>
+            <h3>Caso rellenado</h3>
+            <p>Marca, capacidad, controlador, controller number, Flash ID, nombre del NAND, herramienta sugerida y VID/PID quedan puestos.</p>
+          </div>
+        </div>
+
+        <div class="rejilla">
+          <div class="mini">
+            <h3><svg class="ico" aria-hidden="true"><use href="#i-lista"></use></svg>Qué rellena</h3>
+            <p>Marca, capacidad, controlador, controller number, Flash ID, nombre del NAND, herramienta sugerida y VID/PID, <strong>sin inventar datos</strong>.</p>
+          </div>
+          <div class="mini">
+            <h3><svg class="ico" aria-hidden="true"><use href="#i-escudo"></use></svg>Qué respeta</h3>
+            <p>Los campos técnicos se actualizan con lo leído; <strong>marca, observaciones y herramienta</strong> escritas a mano se respetan.</p>
+          </div>
+          <div class="mini">
+            <h3><svg class="ico" aria-hidden="true"><use href="#i-libro"></use></svg>Informe completo</h3>
+            <p>El texto íntegro de ChipGenius se anexa a las Observaciones del caso como <code>--- Informe ChipGenius ---</code>.</p>
+          </div>
+          <div class="mini">
+            <h3><svg class="ico" aria-hidden="true"><use href="#i-carpeta"></use></svg>Incluido y configurable</h3>
+            <p><code>herramientas\ChipGenius\ChipGenius.exe</code> (v4.20.1107) y <code>Chips.wdb</code> viajan en el portable y el instalador. Si falta, se pide una vez el <code>.exe</code> y se guarda en <code>chipgenius.json</code>.</p>
+          </div>
+        </div>
+
+        <div class="callout">
+          <svg class="ico" aria-hidden="true"><use href="#i-escudo"></use></svg>
+          <p><strong>Red de seguridad:</strong> si ChipGenius no está o falla, la app avisa y usa la <strong>detección USB de Windows</strong> como respaldo. La app nunca eleva privilegios: es ChipGenius quien solicita su propio UAC al abrirse.</p>
+        </div>
       </section>
 
-      <section class="card span6">
-        <h2>Novedades de la versión 2.2</h2>
-        <ul>
-          <li><strong>Nuevo caso con ChipGenius:</strong> el botón <strong>Detectar USB con ChipGenius</strong> lanza ChipGenius sobre la memoria conectada; al copiar el informe (Ctrl+C) o guardarlo como <code>.txt</code> y pulsar <strong>Leer informe</strong>, la app rellena el caso con lo que muestra ChipGenius.</li>
-          <li><strong>Campos que rellena:</strong> marca, capacidad, controlador, controller number, Flash ID, nombre del NAND, herramienta sugerida y VID/PID, sin inventar datos. Los campos técnicos se actualizan con lo leído; marca, observaciones y herramienta escritas a mano se respetan.</li>
-          <li><strong>Informe completo:</strong> el texto íntegro de ChipGenius se anexa a las Observaciones del caso como <code>--- Informe ChipGenius ---</code>.</li>
-          <li><strong>ChipGenius incluido:</strong> <code>herramientas\ChipGenius\ChipGenius.exe</code> (v4.20.1107) y <code>Chips.wdb</code> viajan en el portable y en el instalador. La app no eleva privilegios: ChipGenius pide su propio UAC al abrirse.</li>
-          <li><strong>Ruta configurable y respaldo:</strong> si ChipGenius no está en la copia empaquetada se pide una vez el <code>.exe</code> y se guarda en <code>chipgenius.json</code>; si falta o falla, se usa la detección USB de Windows como respaldo.</li>
-          <li><strong>VID y PID editables</strong> en el formulario de nuevo caso, guardados en la base de datos.</li>
-          <li>Mejoras de rendimiento del índice de herramientas (actualización incremental y escaneo de Firmware en segundo plano) y corrección del identificador de staging.</li>
-          <li>Incluye lo de la versión 2.1: interfaz oscura 2026, paleta de comandos <span class="kbd">Ctrl+K</span>, asistente guiado con respaldo y checklist, repositorio anclado por Volume GUID, índice recursivo con SHA-256, ranking de efectividad (Wilson 95%) y catálogo de marcas.</li>
-        </ul>
+      <section class="seccion" id="aporta" aria-labelledby="t-aporta">
+        <span class="eyebrow"><svg class="ico" aria-hidden="true"><use href="#i-caja"></use></svg>Lo que te llevas</span>
+        <h2 id="t-aporta">Lo que la base de datos pone en tus manos</h2>
+        <p class="resultado">Cuatro respuestas concretas para el momento en que tienes la memoria delante.</p>
+        <div class="rejilla">
+          <div class="mini">
+            <h3><svg class="ico" aria-hidden="true"><use href="#i-lupa"></use></svg>Diagnóstico rápido</h3>
+            <p>Búsqueda por marca, controlador, Flash ID, capacidad o herramienta: en segundos encuentras casos iguales o parecidos al que tienes delante.</p>
+          </div>
+          <div class="mini">
+            <h3><svg class="ico" aria-hidden="true"><use href="#i-datos"></use></svg>Casos resueltos reales</h3>
+            <p>Fuente de experiencias de reparación con el controlador identificado, la herramienta que funcionó y el estado final del caso.</p>
+          </div>
+          <div class="mini">
+            <h3><svg class="ico" aria-hidden="true"><use href="#i-llave"></use></svg>Reparación con firmware</h3>
+            <p>Te lleva a la herramienta de firmware del fabricante del controlador (MPTool y utilidades equivalentes) adecuada para esa memoria, con staging y SHA-256.</p>
+          </div>
+          <div class="mini">
+            <h3><svg class="ico" aria-hidden="true"><use href="#i-escudo"></use></svg>Criterio profesional</h3>
+            <p>Tips por familia de controlador, ranking de efectividad y checklist de seguridad antes de tocar el dispositivo.</p>
+          </div>
+        </div>
       </section>
 
-      <section class="card span6">
-        <h2>Flujo recomendado (seguro)</h2>
-        <ul class="steps">
+      <section class="seccion" id="flujo" aria-labelledby="t-flujo">
+        <span class="eyebrow"><svg class="ico" aria-hidden="true"><use href="#i-escudo"></use></svg>Flujo recomendado (seguro)</span>
+        <h2 id="t-flujo">Seis pasos que no se saltan</h2>
+        <p class="resultado">La app prepara; el técnico ejecuta. Este orden evita perder datos y deja rastro de lo que funcionó.</p>
+        <ol class="pasos">
           <li><strong>Respaldo:</strong> confirma copia de <code>datos.bin</code> antes de intervenir.</li>
           <li><strong>Diagnóstico:</strong> verifica VID/PID, controlador y Flash ID (ChipGenius).</li>
           <li><strong>Selección:</strong> elige la solución/herramienta más adecuada.</li>
           <li><strong>Preparación:</strong> genera staging por caso y valida SHA-256.</li>
           <li><strong>Ejecución manual:</strong> abre la carpeta y usa la herramienta del fabricante.</li>
           <li><strong>Registro:</strong> guarda el resultado para mejorar estadísticas.</li>
+        </ol>
+      </section>
+
+      <section class="seccion" id="novedades" aria-labelledby="t-novedades">
+        <span class="eyebrow"><svg class="ico" aria-hidden="true"><use href="#i-rayo"></use></svg>Novedades 2.2</span>
+        <h2 id="t-novedades">Todo lo que cambió en esta versión</h2>
+        <ul class="novedades">
+          <li><svg class="ico" aria-hidden="true"><use href="#i-chip"></use></svg><p><strong>Nuevo caso con ChipGenius:</strong> el botón <strong>Detectar USB con ChipGenius</strong> lanza ChipGenius sobre la memoria conectada; al copiar el informe (Ctrl+C) o guardarlo como <code>.txt</code> y pulsar <strong>Leer informe</strong>, la app rellena el caso con lo que muestra ChipGenius.</p></li>
+          <li><svg class="ico" aria-hidden="true"><use href="#i-check"></use></svg><p><strong>Campos que rellena:</strong> marca, capacidad, controlador, controller number, Flash ID, nombre del NAND, herramienta sugerida y VID/PID, sin inventar datos. Los campos técnicos se actualizan con lo leído; marca, observaciones y herramienta escritas a mano se respetan.</p></li>
+          <li><svg class="ico" aria-hidden="true"><use href="#i-libro"></use></svg><p><strong>Informe completo:</strong> el texto íntegro de ChipGenius se anexa a las Observaciones del caso como <code>--- Informe ChipGenius ---</code>.</p></li>
+          <li><svg class="ico" aria-hidden="true"><use href="#i-caja"></use></svg><p><strong>ChipGenius incluido:</strong> <code>herramientas\ChipGenius\ChipGenius.exe</code> (v4.20.1107) y <code>Chips.wdb</code> viajan en el portable y en el instalador. La app no eleva privilegios: ChipGenius pide su propio UAC al abrirse.</p></li>
+          <li><svg class="ico" aria-hidden="true"><use href="#i-carpeta"></use></svg><p><strong>Ruta configurable y respaldo:</strong> si ChipGenius no está en la copia empaquetada se pide una vez el <code>.exe</code> y se guarda en <code>chipgenius.json</code>; si falta o falla, se usa la detección USB de Windows como respaldo.</p></li>
+          <li><svg class="ico" aria-hidden="true"><use href="#i-chip"></use></svg><p><strong>VID y PID editables</strong> en el formulario de nuevo caso, guardados en la base de datos.</p></li>
+          <li><svg class="ico" aria-hidden="true"><use href="#i-rayo"></use></svg><p>Mejoras de rendimiento del índice de herramientas (actualización incremental y escaneo de Firmware en segundo plano) y corrección del identificador de staging.</p></li>
+          <li><svg class="ico" aria-hidden="true"><use href="#i-libro"></use></svg><p>Incluye lo de la versión 2.1: interfaz oscura 2026, paleta de comandos <span class="kbd">Ctrl+K</span>, asistente guiado con respaldo y checklist, repositorio anclado por Volume GUID, índice recursivo con SHA-256, ranking de efectividad (Wilson 95%) y catálogo de marcas.</p></li>
         </ul>
       </section>
 
-      <section class="card span6">
-        <h2>Módulos principales</h2>
-        <table class="table">
-          <tr><th>Módulo</th><th>Para qué sirve</th></tr>
-          <tr><td>Soluciones</td><td>Base de casos resueltos y búsqueda por marca, controlador, Flash ID, herramienta o estado.</td></tr>
-          <tr><td>Asistente guiado</td><td>Wizard paso a paso con checklist de seguridad y registro final.</td></tr>
-          <tr><td>Firmware</td><td>Herramientas de firmware de los controladores: anclaje de la carpeta raíz, índice recursivo, búsqueda, staging y apertura de carpeta.</td></tr>
-          <tr><td>Marcas</td><td>Catálogo de marcas y referencia visual enriquecida.</td></tr>
-          <tr><td>Clientes / Informes</td><td>Gestión de clientes y estadísticas/ranking de resultados.</td></tr>
-        </table>
+      <section class="seccion" id="modulos" aria-labelledby="t-modulos">
+        <span class="eyebrow"><svg class="ico" aria-hidden="true"><use href="#i-caja"></use></svg>Módulos principales</span>
+        <h2 id="t-modulos">Cinco módulos, cada uno para lo suyo</h2>
+        <p class="resultado">La app se organiza en pestañas; cada una resuelve una parte del trabajo.</p>
+        <div class="rejilla">
+          <div class="mini">
+            <h3><svg class="ico" aria-hidden="true"><use href="#i-datos"></use></svg>Soluciones</h3>
+            <p>Base de casos resueltos y búsqueda por marca, controlador, Flash ID, herramienta o estado.</p>
+          </div>
+          <div class="mini">
+            <h3><svg class="ico" aria-hidden="true"><use href="#i-escudo"></use></svg>Asistente guiado</h3>
+            <p>Wizard paso a paso con checklist de seguridad y registro final.</p>
+          </div>
+          <div class="mini">
+            <h3><svg class="ico" aria-hidden="true"><use href="#i-llave"></use></svg>Firmware</h3>
+            <p>Herramientas de firmware de los controladores: anclaje de la carpeta raíz, índice recursivo, búsqueda, staging y apertura de carpeta.</p>
+          </div>
+          <div class="mini">
+            <h3><svg class="ico" aria-hidden="true"><use href="#i-caja"></use></svg>Marcas</h3>
+            <p>Catálogo de marcas y referencia visual enriquecida.</p>
+          </div>
+          <div class="mini">
+            <h3><svg class="ico" aria-hidden="true"><use href="#i-libro"></use></svg>Clientes / Informes</h3>
+            <p>Gestión de clientes y estadísticas/ranking de resultados.</p>
+          </div>
+        </div>
       </section>
 
-      <section class="card span6">
-        <h2>Datos y ubicación</h2>
-        <p>La aplicación guarda sus datos de trabajo en:</p>
-        <p><code>%LOCALAPPDATA%\BDSolutionsUSB\</code></p>
-        <ul>
-          <li><code>datos.bin</code> — base de datos principal (cifrada).</li>
-          <li><code>preferencias.json</code> — tema, escala y preferencias de interfaz.</li>
-          <li><code>repositorio.json</code> — anclaje del repositorio por Volume GUID (se crea al seleccionar la carpeta en Firmware).</li>
-          <li><code>indice_herramientas.json</code> / <code>mapeos.json</code> — índice y mapeos.</li>
-          <li><code>reparaciones.jsonl</code> — historial de intervenciones.</li>
-          <li><code>chipgenius.json</code> — ruta de ChipGenius elegida por el usuario, si hace falta.</li>
-          <li><code>licencia.dat</code> — licencia activada en este equipo.</li>
-          <li><code>staging\&lt;caso&gt;\</code> — preparación segura por caso.</li>
-        </ul>
-      </section>
-
-      <section class="card span12">
-        <h2>Repositorio de firmware (modo seguro)</h2>
+      <section class="seccion" id="firmware" aria-labelledby="t-firmware">
+        <span class="eyebrow"><svg class="ico" aria-hidden="true"><use href="#i-llave"></use></svg>Repositorio de firmware (modo seguro)</span>
+        <h2 id="t-firmware">Tu carpeta de herramientas, anclada y verificada</h2>
+        <p class="resultado">Da igual si Windows cambia la letra de la unidad: la app recuerda el repositorio y prepara cada herramienta sin tocar el original.</p>
         <p>Para trabajar con un repositorio local (por ejemplo <code>H:\FIXUSB\Firmware por Marcas\</code>):</p>
-        <ul class="steps">
+        <ol class="pasos">
           <li>Abre la pestaña <strong>Firmware</strong>.</li>
           <li>Pulsa <strong>Seleccionar carpeta del repositorio…</strong> y elige la carpeta raíz que contiene el marcador <code>.bdsolutions_root</code>.</li>
           <li>La app guarda el anclaje en <code>repositorio.json</code> y reescanea el repositorio automáticamente.</li>
-        </ul>
+        </ol>
         <ul>
           <li>El índice recorre la raíz y todas las subcarpetas (omite carpetas ocultas como <code>.git</code>) e incluye los archivos de herramienta de la propia raíz.</li>
           <li>La app ancla la unidad por <strong>Volume GUID</strong> (no depende de la letra de unidad).</li>
@@ -167,19 +439,94 @@
         </ul>
       </section>
 
-      <section class="card span6">
-        <h2>Licencia y activación</h2>
-        <ul>
-          <li><strong>Producto:</strong> BDSolutionsUSB (Yasoft Soluciones Seguras)</li>
-          <li><strong>Precio:</strong> 500 CUP</li>
-          <li><strong>Tarjeta:</strong> 9238-1299-7843-7335</li>
-          <li><strong>Confirmación:</strong> 52980404</li>
-        </ul>
-        <p class="muted" style="margin-top:10px">La activación y el estado de licencia se gestionan desde la propia aplicación.</p>
+      <section class="seccion" id="datos" aria-labelledby="t-datos">
+        <span class="eyebrow"><svg class="ico" aria-hidden="true"><use href="#i-datos"></use></svg>Datos y ubicación</span>
+        <h2 id="t-datos">Dónde vive todo lo tuyo</h2>
+        <p class="resultado">Nada se guarda en la carpeta de instalación: actualizar o reinstalar la app no borra tus casos.</p>
+        <p>La aplicación guarda sus datos de trabajo en:</p>
+        <div class="cmd-row">
+          <code>%LOCALAPPDATA%\BDSolutionsUSB\</code>
+          <button class="copiar" type="button" data-copiar="%LOCALAPPDATA%\BDSolutionsUSB\"><svg class="ico" aria-hidden="true"><use href="#i-copiar"></use></svg><span>Copiar</span></button>
+        </div>
+        <div class="rejilla">
+          <div class="mini"><h3><svg class="ico" aria-hidden="true"><use href="#i-candado"></use></svg><code>datos.bin</code></h3><p>Base de datos principal (cifrada).</p></div>
+          <div class="mini"><h3><svg class="ico" aria-hidden="true"><use href="#i-caja"></use></svg><code>preferencias.json</code></h3><p>Tema, escala y preferencias de interfaz.</p></div>
+          <div class="mini"><h3><svg class="ico" aria-hidden="true"><use href="#i-carpeta"></use></svg><code>repositorio.json</code></h3><p>Anclaje del repositorio por Volume GUID (se crea al seleccionar la carpeta en Firmware).</p></div>
+          <div class="mini"><h3><svg class="ico" aria-hidden="true"><use href="#i-lupa"></use></svg><code>indice_herramientas.json</code> / <code>mapeos.json</code></h3><p>Índice y mapeos.</p></div>
+          <div class="mini"><h3><svg class="ico" aria-hidden="true"><use href="#i-reloj"></use></svg><code>reparaciones.jsonl</code></h3><p>Historial de intervenciones.</p></div>
+          <div class="mini"><h3><svg class="ico" aria-hidden="true"><use href="#i-chip"></use></svg><code>chipgenius.json</code></h3><p>Ruta de ChipGenius elegida por el usuario, si hace falta.</p></div>
+          <div class="mini"><h3><svg class="ico" aria-hidden="true"><use href="#i-llave"></use></svg><code>licencia.dat</code></h3><p>Licencia activada en este equipo.</p></div>
+          <div class="mini"><h3><svg class="ico" aria-hidden="true"><use href="#i-escudo"></use></svg><code>staging\&lt;caso&gt;\</code></h3><p>Preparación segura por caso.</p></div>
+        </div>
       </section>
 
-      <section class="card span6">
-        <h2>Recomendaciones de uso</h2>
+      <section class="seccion" id="glosario" aria-labelledby="t-glosario">
+        <span class="eyebrow"><svg class="ico" aria-hidden="true"><use href="#i-libro"></use></svg>Glosario sin misterio</span>
+        <h2 id="t-glosario">Términos técnicos explicados en corto</h2>
+        <p class="resultado">Lo que aparece en ChipGenius y en la app, dicho para entenderlo de una vez.</p>
+        <div class="glosario">
+          <details class="termino">
+            <summary><svg class="ico" aria-hidden="true"><use href="#i-chip"></use></svg>Controlador</summary>
+            <div class="cuerpo">
+              <p><span class="etiqueta">Qué es</span>el chip que dentro de la memoria habla con el ordenador y decide cómo se lee o escribe el almacenamiento.</p>
+              <p><span class="etiqueta">Por qué te importa</span>de él depende qué herramienta de firmware sirve. Un controlador mal identificado es una herramienta que no arranca o, peor, que deja la memoria peor.</p>
+            </div>
+          </details>
+          <details class="termino">
+            <summary><svg class="ico" aria-hidden="true"><use href="#i-datos"></use></svg>Flash ID</summary>
+            <div class="cuerpo">
+              <p><span class="etiqueta">Qué es</span>el código que identifica la memoria NAND (el chip donde se guardan los datos): fabricante, tipo y capacidad.</p>
+              <p><span class="etiqueta">Por qué te importa</span>Windows no lo muestra; ChipGenius sí. Es la pista que distingue dos memorias con el mismo controlador y te dice qué configuración necesita la herramienta.</p>
+            </div>
+          </details>
+          <details class="termino">
+            <summary><svg class="ico" aria-hidden="true"><use href="#i-usb"></use></svg>VID y PID</summary>
+            <div class="cuerpo">
+              <p><span class="etiqueta">Qué es</span>dos códigos hexadecimales que identifican al fabricante (VID) y al producto (PID) que ven Windows y ChipGenius.</p>
+              <p><span class="etiqueta">Por qué te importa</span>en la 2.2 se guardan en el caso y ayudan a reconocer la memoria aunque cambie la etiqueta o la letra de unidad.</p>
+            </div>
+          </details>
+          <details class="termino">
+            <summary><svg class="ico" aria-hidden="true"><use href="#i-carpeta"></use></svg>Staging</summary>
+            <div class="cuerpo">
+              <p><span class="etiqueta">Qué es</span>una carpeta de trabajo por caso donde la app copia la herramienta de firmware elegida, sin modificar el repositorio original.</p>
+              <p><span class="etiqueta">Por qué te importa</span>trabajas sobre una copia limpia e identificada; si algo sale mal, el original sigue intacto.</p>
+            </div>
+          </details>
+          <details class="termino">
+            <summary><svg class="ico" aria-hidden="true"><use href="#i-escudo"></use></svg>SHA-256</summary>
+            <div class="cuerpo">
+              <p><span class="etiqueta">Qué es</span>una huella digital del archivo: si cambia un solo byte, la huella cambia.</p>
+              <p><span class="etiqueta">Por qué te importa</span>la app la calcula al preparar la herramienta para que sepas que la copia en staging es exactamente la misma que la del repositorio.</p>
+            </div>
+          </details>
+          <details class="termino">
+            <summary><svg class="ico" aria-hidden="true"><use href="#i-llave"></use></svg>Volume GUID</summary>
+            <div class="cuerpo">
+              <p><span class="etiqueta">Qué es</span>un identificador único que Windows asigna al volumen de un disco, independiente de la letra que tenga en cada momento.</p>
+              <p><span class="etiqueta">Por qué te importa</span>la app ancla el repositorio de firmware por ese identificador: si mañana la unidad aparece como otra letra, la sigue encontrando.</p>
+            </div>
+          </details>
+          <details class="termino">
+            <summary><svg class="ico" aria-hidden="true"><use href="#i-candado"></use></svg>UAC</summary>
+            <div class="cuerpo">
+              <p><span class="etiqueta">Qué es</span>el aviso de «¿Permitir que esta aplicación haga cambios en el dispositivo?» de Windows.</p>
+              <p><span class="etiqueta">Por qué te importa</span>la app no eleva privilegios. Cuando el botón abre ChipGenius, es ChipGenius quien pide su propio UAC; aceptas solo si quieres abrirlo.</p>
+            </div>
+          </details>
+          <details class="termino">
+            <summary><svg class="ico" aria-hidden="true"><use href="#i-escudo"></use></svg>Modo seguro</summary>
+            <div class="cuerpo">
+              <p><span class="etiqueta">Qué es</span>la regla de diseño de BDSolutionsUSB: identificar, preparar y verificar; nunca flashear automáticamente.</p>
+              <p><span class="etiqueta">Por qué te importa</span>la decisión final y la ejecución de la herramienta del fabricante son tuyas, con la carpeta preparada y el checklist delante.</p>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="seccion" id="recomendaciones" aria-labelledby="t-recomendaciones">
+        <span class="eyebrow"><svg class="ico" aria-hidden="true"><use href="#i-check"></use></svg>Recomendaciones de uso</span>
+        <h2 id="t-recomendaciones">Cuatro hábitos que salvan memorias</h2>
         <ul>
           <li>Verifica siempre el controlador físico con ChipGenius antes de preparar una herramienta.</li>
           <li>No desconectes la memoria durante un proceso de bajo nivel ejecutado por herramientas externas.</li>
@@ -188,8 +535,10 @@
         </ul>
       </section>
 
-      <section class="card span12">
-        <h2>Distribución e instalación</h2>
+      <section class="seccion" id="instalacion" aria-labelledby="t-instalacion">
+        <span class="eyebrow"><svg class="ico" aria-hidden="true"><use href="#i-caja"></use></svg>Distribución e instalación</span>
+        <h2 id="t-instalacion">Instalar, llevar en USB o recompilar</h2>
+        <p class="resultado">No necesitas Python en el equipo destino: el paquete lo lleva todo dentro.</p>
         <ul>
           <li><strong>Sin dependencias:</strong> el paquete incluye el intérprete de Python 3.15, PyQt5 y OpenPyXL compilados dentro de la aplicación. El equipo destino <strong>no necesita descargar ni instalar Python</strong> ni ninguna librería.</li>
           <li><strong>Instalador Windows:</strong> <code>installer.iss</code> (Inno Setup 6/7) genera <code>installer_output\BDSolutionsUSB_Setup_2.2.exe</code>. Instala por usuario (sin administrador) en <code>%LOCALAPPDATA%\Programs\BDSolutionsUSB</code>, crea accesos directos y migra <code>datos.bin</code> de versiones previas. Al desinstalar pregunta si se borran los datos del usuario.</li>
@@ -199,12 +548,140 @@
           <li><strong>Recompilar:</strong> ejecutar <code>python build_portable.py</code> (genera la carpeta portable, el ZIP y, si está instalado Inno Setup, el instalador).</li>
           <li><strong>Datos del usuario:</strong> nunca se guardan dentro de la carpeta de instalación, así que actualizar o reinstalar no borra nada. Solo se eliminan si lo confirmas al desinstalar (ver «Datos y ubicación»).</li>
         </ul>
+        <div class="cmd-row">
+          <code>python build_portable.py</code>
+          <button class="copiar" type="button" data-copiar="python build_portable.py"><svg class="ico" aria-hidden="true"><use href="#i-copiar"></use></svg><span>Copiar</span></button>
+        </div>
       </section>
-    </div>
 
-    <div class="footer">
-      BDSolutionsUSB 2.2 · Yasoft Soluciones Seguras · Documento en español
-    </div>
+      <section class="seccion" id="licencia" aria-labelledby="t-licencia">
+        <span class="eyebrow"><svg class="ico" aria-hidden="true"><use href="#i-candado"></use></svg>Licencia y activación</span>
+        <h2 id="t-licencia">Producto, precio y datos de pago</h2>
+        <p class="resultado">La activación y el estado de licencia se gestionan desde la propia aplicación.</p>
+        <div class="licencia">
+          <div class="dato"><div class="rotulo">Producto</div><div class="valor">BDSolutionsUSB</div><div class="muted">Yasoft Soluciones Seguras</div></div>
+          <div class="dato"><div class="rotulo">Precio</div><div class="valor">500 CUP</div></div>
+          <div class="dato"><div class="rotulo">Tarjeta</div><div class="valor">9238-1299-7843-7335</div></div>
+          <div class="dato"><div class="rotulo">Confirmación</div><div class="valor">52980404</div></div>
+        </div>
+        <div class="cmd-row">
+          <code>9238-1299-7843-7335</code>
+          <button class="copiar" type="button" data-copiar="9238-1299-7843-7335"><svg class="ico" aria-hidden="true"><use href="#i-copiar"></use></svg><span>Copiar tarjeta</span></button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="pie">
+      <span>BDSolutionsUSB 2.2 · Yasoft Soluciones Seguras · Documento en español</span>
+      <a href="#portada"><svg class="ico" aria-hidden="true"><use href="#i-arriba"></use></svg>Volver arriba</a>
+    </footer>
   </div>
+
+  <div class="aviso-copia" id="aviso-copia" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      var raiz = document.documentElement;
+      raiz.classList.add('js');
+
+      var barra = document.getElementById('progreso');
+      var enlaces = Array.prototype.slice.call(document.querySelectorAll('#indice a[href^="#"]'));
+      var secciones = enlaces.map(function (a) {
+        return document.getElementById(a.getAttribute('href').slice(1));
+      });
+
+      function pintarProgreso() {
+        if (!barra) return;
+        var alto = document.documentElement.scrollHeight - window.innerHeight;
+        var pct = alto > 0 ? Math.min(100, Math.max(0, (window.scrollY / alto) * 100)) : 0;
+        barra.style.width = pct.toFixed(1) + '%';
+      }
+
+      function pintarIndice() {
+        var activo = -1;
+        var limite = window.scrollY + 130;
+        for (var i = 0; i < secciones.length; i++) {
+          if (secciones[i] && secciones[i].offsetTop <= limite) activo = i;
+        }
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+          activo = secciones.length - 1;
+        }
+        for (var j = 0; j < enlaces.length; j++) {
+          var on = j === activo;
+          enlaces[j].classList.toggle('activo', on);
+          if (on) enlaces[j].setAttribute('aria-current', 'location');
+          else enlaces[j].removeAttribute('aria-current');
+        }
+      }
+
+      var pendiente = false;
+      function alDesplazar() {
+        if (pendiente) return;
+        pendiente = true;
+        requestAnimationFrame(function () {
+          pendiente = false;
+          pintarProgreso();
+          pintarIndice();
+        });
+      }
+      window.addEventListener('scroll', alDesplazar, { passive: true });
+      window.addEventListener('resize', alDesplazar);
+      pintarProgreso();
+      pintarIndice();
+
+      var aviso = document.getElementById('aviso-copia');
+      var temporizador = null;
+      function mostrarAviso(texto) {
+        if (!aviso) return;
+        aviso.textContent = texto;
+        aviso.classList.add('visible');
+        if (temporizador) clearTimeout(temporizador);
+        temporizador = setTimeout(function () { aviso.classList.remove('visible'); }, 1700);
+      }
+
+      function copiaRespaldo(texto) {
+        try {
+          var t = document.createElement('textarea');
+          t.value = texto;
+          t.setAttribute('readonly', '');
+          t.style.position = 'fixed';
+          t.style.opacity = '0';
+          document.body.appendChild(t);
+          t.select();
+          var ok = document.execCommand('copy');
+          document.body.removeChild(t);
+          return ok;
+        } catch (e) { return false; }
+      }
+
+      function marcarBoton(boton) {
+        var etiqueta = boton.querySelector('span');
+        var original = etiqueta ? etiqueta.textContent : '';
+        boton.classList.add('hecho');
+        if (etiqueta) etiqueta.textContent = 'Copiado';
+        mostrarAviso('Copiado al portapapeles');
+        setTimeout(function () {
+          boton.classList.remove('hecho');
+          if (etiqueta) etiqueta.textContent = original;
+        }, 1700);
+      }
+
+      document.addEventListener('click', function (ev) {
+        var boton = ev.target && ev.target.closest ? ev.target.closest('button[data-copiar]') : null;
+        if (!boton) return;
+        var texto = boton.getAttribute('data-copiar') || '';
+        var listo = function () { marcarBoton(boton); };
+        var fallo = function () {
+          if (copiaRespaldo(texto)) listo();
+          else mostrarAviso('No se pudo copiar; selecciona el texto manualmente');
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(texto).then(listo, fallo);
+        } else {
+          fallo();
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
