@@ -55,6 +55,7 @@ import idioma
 import licencia
 import preferencias
 import detector_usb
+import chipgenius
 import ui_tema
 import ui_shell
 import marcas
@@ -595,14 +596,26 @@ class AddDialog(QDialog):
         ("controller_number", idioma.t("label.controller_number"), "PS2251-07"),
         ("flash_id_code", idioma.t("label.flash_id_code"), "45DE9493"),
         ("flash_ide_name", idioma.t("label.flash_ide_name"), "SanDisk SDTNRGAMA-008G"),
+        ("vid", idioma.t("label.vid"), "058F"),
+        ("pid", idioma.t("label.pid"), "1234"),
         ("herramienta", idioma.t("label.herramienta"), "Phison MPALL"),
         ("observaciones", idioma.t("label.observaciones"), ""),
     ]
+    # Campos que el informe de ChipGenius pisa con lo leido (Q3).
+    CAMPOS_TECNICOS_CG = ("controlador", "controller_number",
+                          "flash_id_code", "flash_ide_name", "vid", "pid")
+    # Campos que solo se rellenan si estan vacios.
+    CAMPOS_VACIOS_CG = ("marca", "capacidad", "herramienta")
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle(idioma.t("btn.nuevo_caso"))
         self.setMinimumWidth(500)
+        self._informe_cg = ""
+        self._cg_usb = None
+        self._cg_portapapeles = ""
+        self._cg_intentos = 0
+        self._cg_timer = None
         lay = QVBoxLayout(self)
         titulo = QLabel(idioma.t("msg.nueva_solucion"))
         titulo.setStyleSheet("font-size:16px; font-weight:bold;")
@@ -625,6 +638,10 @@ class AddDialog(QDialog):
         self.btn_usb.setToolTip(idioma.t("tooltip.detectar_usb"))
         self.btn_usb.clicked.connect(self._detectar_usb)
         fila_usb.addWidget(self.btn_usb)
+        self.btn_leer_cg = QPushButton(idioma.t("btn.leer_informe_cg"))
+        self.btn_leer_cg.setToolTip(idioma.t("tooltip.leer_informe_cg"))
+        self.btn_leer_cg.clicked.connect(self._leer_informe_cg)
+        fila_usb.addWidget(self.btn_leer_cg)
         fila_usb.addStretch(1)
         lay.addLayout(fila_usb)
         self.lbl_usb = QLabel(idioma.t("msg.conecta_memoria"))
@@ -639,12 +656,21 @@ class AddDialog(QDialog):
         btns.rejected.connect(self.reject)
         lay.addWidget(btns)
 
+    def done(self, resultado):
+        self._detener_sondeo_cg()
+        super().done(resultado)
+
     def data(self):
         d = {k: w.text().strip() for k, w in self.ed.items()}
         d["estado"] = self.cb_estado.currentText()
+        if self._informe_cg:
+            marca = idioma.t("msg.cg_informe_marca")
+            bloque = "%s\n%s" % (marca, self._informe_cg.strip())
+            obs = d.get("observaciones", "").strip()
+            d["observaciones"] = (obs + "\n\n" + bloque) if obs else bloque
         return d
 
-    # ---------- detector de memorias USB
+    # ---------- detector de memorias USB (respaldo Windows)
     def _aviso_usb(self, texto, error=False):
         self.lbl_usb.setText(texto)
         self.lbl_usb.setStyleSheet(
@@ -682,19 +708,171 @@ class AddDialog(QDialog):
         self._aviso_usb(texto)
         return puestos
 
-    def _detectar_usb(self):
+    def _respaldo_windows(self, motivo=""):
+        """Deteccion con lo que ya sabe Windows (respaldo sin ChipGenius)."""
         try:
             detecciones = detector_usb.listar_usb_extraibles()
         except Exception as exc:
             return self._aviso_usb(
                 "No se pudieron leer las unidades: %s" % exc, error=True)
         if not detecciones:
-            return self._aviso_usb(
-                idioma.t("msg.no_memoria_usb"), error=True)
+            texto = idioma.t("msg.no_memoria_usb")
+            if motivo:
+                texto = motivo + "  " + texto
+            return self._aviso_usb(texto, error=True)
         usb = self._elegir_usb(detecciones)
         if usb is None:
             return []
-        return self._aplicar_usb(usb)
+        puestos = self._aplicar_usb(usb)
+        if motivo:
+            self._aviso_usb(motivo + "  " + self.lbl_usb.text())
+        return puestos
+
+    def _usb_contexto(self):
+        """Memoria unica conectada, si la hay (para casar el informe)."""
+        try:
+            detecciones = detector_usb.listar_usb_extraibles()
+        except Exception:
+            return None
+        return detecciones[0] if len(detecciones) == 1 else None
+
+    # ---------- ChipGenius: fuente principal de la lectura
+    def _pedir_ruta_chipgenius(self):
+        """Pide ChipGenius.exe, lo guarda en chipgenius.json y lo devuelve."""
+        ruta, _ = QFileDialog.getOpenFileName(
+            self, idioma.t("msg.cg_elegir_exe"), "",
+            idioma.t("msg.cg_filtro_exe"))
+        if not ruta:
+            return ""
+        ruta = chipgenius._como_ejecutable(ruta)
+        if not os.path.isfile(ruta):
+            self._aviso_usb(idioma.t("msg.cg_ruta_invalida"), error=True)
+            return ""
+        chipgenius.guardar_ruta(ruta)
+        return ruta
+
+    def _detectar_usb(self):
+        """Boton principal: lanza ChipGenius y espera su informe (Q1-Q2).
+
+        Sin ChipGenius disponible o si no arranca, se usa la deteccion de
+        Windows como respaldo (Q5) y se avisa.
+        """
+        ruta = chipgenius.resolver_ruta()
+        if not ruta:
+            ruta = self._pedir_ruta_chipgenius()
+            if not ruta:
+                return self._respaldo_windows(
+                    idioma.t("msg.cg_no_encontrado"))
+        ok, error = chipgenius.lanzar(ruta)
+        if not ok:
+            return self._respaldo_windows(
+                idioma.t("msg.cg_no_lanzo") % error)
+        self._cg_usb = self._usb_contexto()
+        self._cg_portapapeles = QApplication.clipboard().text() or ""
+        self._cg_intentos = 0
+        self._iniciar_sondeo_cg()
+        self._aviso_usb(idioma.t("msg.cg_lanzado"))
+        return []
+
+    def _iniciar_sondeo_cg(self):
+        if self._cg_timer is None:
+            self._cg_timer = QTimer(self)
+            self._cg_timer.timeout.connect(self._revisar_portapapeles_cg)
+        self._cg_timer.start(700)
+
+    def _detener_sondeo_cg(self):
+        if self._cg_timer is not None:
+            self._cg_timer.stop()
+
+    def _revisar_portapapeles_cg(self):
+        """Sondeo del portapapeles mientras ChipGenius esta abierto."""
+        self._cg_intentos += 1
+        if self._cg_intentos > 170:          # ~2 minutos
+            self._detener_sondeo_cg()
+            return
+        texto = QApplication.clipboard().text() or ""
+        if not texto or texto == self._cg_portapapeles:
+            return
+        if not chipgenius.parece_informe(texto):
+            return
+        self._cg_portapapeles = texto
+        self._detener_sondeo_cg()
+        self._aplicar_informe_cg(texto)
+
+    def _leer_informe_cg(self):
+        """Lee el informe de ChipGenius del portapapeles o de un .txt."""
+        self._detener_sondeo_cg()
+        texto = QApplication.clipboard().text() or ""
+        if chipgenius.parece_informe(texto):
+            return self._aplicar_informe_cg(texto)
+        ruta, _ = QFileDialog.getOpenFileName(
+            self, idioma.t("msg.cg_abrir_informe"), "",
+            idioma.t("msg.cg_filtro_informe"))
+        if ruta:
+            texto = chipgenius.leer_archivo(ruta)
+            if chipgenius.parece_informe(texto):
+                return self._aplicar_informe_cg(texto)
+            return self._aviso_usb(
+                idioma.t("msg.cg_informe_no_valido"), error=True)
+        return self._aviso_usb(idioma.t("msg.cg_sin_informe"), error=True)
+
+    def _aplicar_informe_cg(self, texto):
+        """Interpreta el informe y rellena los campos del caso."""
+        interp = chipgenius.interpretar(texto)
+        if not interp.get("bloques"):
+            return self._aviso_usb(
+                idioma.t("msg.cg_informe_no_valido"), error=True)
+        indice = chipgenius.elegir_bloque(interp, self._cg_usb)
+        if indice is None:
+            opciones = []
+            for bloque in interp["bloques"]:
+                campos = bloque.get("campos") or {}
+                opciones.append("%s - %s" % (
+                    bloque.get("description") or "USB",
+                    campos.get("controlador") or "?"))
+            elegido, ok = QInputDialog.getItem(
+                self, idioma.t("msg.cg_elegir_bloque"),
+                idioma.t("msg.cg_varios_bloques"), opciones, 0, False)
+            if not ok or elegido not in opciones:
+                return self._aviso_usb(
+                    idioma.t("msg.cg_sin_bloque"), error=True)
+            indice = opciones.index(elegido)
+        bloque = interp["bloques"][indice]
+        campos = bloque.get("campos") or {}
+        if len(interp["bloques"]) == 1:
+            self._informe_cg = (texto or "").strip()
+        else:
+            self._informe_cg = "\n".join(bloque.get("lineas") or []).strip()
+        puestos = []
+        for clave in self.CAMPOS_TECNICOS_CG:
+            valor = (campos.get(clave) or "").strip()
+            if not valor or clave not in self.ed:
+                continue
+            self.ed[clave].setText(valor)
+            puestos.append(clave)
+        for clave in self.CAMPOS_VACIOS_CG:
+            valor = (campos.get(clave) or "").strip()
+            if not valor or clave not in self.ed:
+                continue
+            if not self.ed[clave].text().strip():
+                self.ed[clave].setText(valor)
+                puestos.append(clave)
+        resumen = idioma.t("msg.cg_detectada")
+        descripcion = (bloque.get("description") or "").strip()
+        if descripcion:
+            resumen += "  " + descripcion
+        if campos.get("controlador"):
+            resumen += "  Controlador: %s" % campos["controlador"]
+        if campos.get("flash_id_code"):
+            resumen += "  Flash ID: %s" % campos["flash_id_code"]
+        else:
+            resumen += "  " + idioma.t("msg.cg_flash_por_verificar")
+        if campos.get("herramienta"):
+            resumen += "  " + idioma.t("msg.cg_herramienta_sugerida") % campos["herramienta"]
+        if not puestos:
+            resumen += "  " + idioma.t("msg.campos_ya_tenian_datos")
+        self._aviso_usb(resumen)
+        return puestos
 
 
 # ------------------------------------------------- Dialogo editar caso

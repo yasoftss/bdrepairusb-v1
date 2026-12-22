@@ -5,7 +5,7 @@
 En la práctica responde tres preguntas: qué le pasa a la memoria, qué caso real se parece al que tienes delante y qué herramienta de firmware funcionó para repararlo. No es un flasheador automático: es la fuente de conocimiento y el flujo seguro que te lleva a la herramienta correcta.
 Desarrollada por **Yasoft Soluciones Seguras**.
 
-**Versión 2.1**
+**Versión 2.2**
 
 ## ¿Qué aporta al técnico?
 
@@ -20,6 +20,16 @@ Desarrollada por **Yasoft Soluciones Seguras**.
 <p align="center">
   <img src="./assets-bdsolutionsusb.png" alt="Interfaz de BDSolutionsUSB para soluciones por controlador" width="900">
 </p>
+
+## Novedades principales (v2.2)
+
+- **Detección USB con ChipGenius en «Nuevo caso»:** el botón **Detectar USB con ChipGenius** lanza ChipGenius sobre la memoria conectada; cuando copias el informe (Ctrl+C) o lo guardas como `.txt` y pulsas **Leer informe**, la app lo interpreta y rellena el caso.
+- **Relleno automático del caso:** marca, capacidad, controlador, controller number, Flash ID, nombre del NAND, herramienta sugerida y VID/PID, sin inventar datos. Los campos técnicos (controlador, controller number, Flash ID, nombre NAND, VID/PID) se actualizan con lo leído; marca, observaciones y herramienta escritas a mano se respetan.
+- **Informe completo conservado:** el texto íntegro de ChipGenius se anexa a las Observaciones del caso con el rótulo `--- Informe ChipGenius ---`.
+- **ChipGenius incluido en el paquete:** `herramientas\ChipGenius\ChipGenius.exe` (v4.20.1107) y `Chips.wdb` viajan en el portable y en el instalador. La app no eleva privilegios: ChipGenius solicita su propio UAC al abrirse.
+- **Ruta configurable y respaldo:** si ChipGenius no está en la copia empaquetada se pide una vez el `.exe` y se guarda en `%LOCALAPPDATA%\BDSolutionsUSB\chipgenius.json`; si falta o falla, se usa la detección USB de Windows como respaldo.
+- **Campos VID y PID editables** en el formulario de nuevo caso, guardados en la base de datos.
+- Rendimiento del índice de herramientas (actualización incremental y escaneo de Firmware en segundo plano) y corrección del identificador de staging.
 
 ## Novedades principales (v2.1)
 
@@ -66,6 +76,7 @@ En `%LOCALAPPDATA%\BDSolutionsUSB`:
 - `repositorio.json` (anclaje del repositorio)
 - `indice_herramientas.json` / `mapeos.json`
 - `reparaciones.jsonl`
+- `chipgenius.json` (ruta de ChipGenius elegida por el usuario, si hace falta)
 - `staging\<caso>\`
 
 ## Repositorio de firmware
@@ -89,13 +100,15 @@ La app puede indexar un repositorio local (por ejemplo `H:\FIXUSB\Firmware por M
 ```powershell
 $env:PYTHONPATH="H:\FIXUSB\BDSolutionsUSB"
 python -B _devtest\test_import_txt.py
+python -B _devtest\test_chipgenius.py
 python -B _devtest\test_gui.py
 ```
 
 ## Empaquetado
 
-- Ejecutable PyInstaller: `BDSolutionsUSB.spec` (salida `BDSolutionsUSB.exe`)
-- Instalador Inno Setup: `installer.iss`
+- Ejecutable PyInstaller: `BDSolutionsUSB.spec` (salida `dist\BDSolutionsUSB\BDSolutionsUSB.exe`)
+- `python build_portable.py` copia `LEEME.html`, `LICENSE` y `herramientas\` (ChipGenius) dentro de `dist\BDSolutionsUSB\`, genera el ZIP portable y compila el instalador con Inno Setup (`installer.iss`, salida `installer_output\BDSolutionsUSB_Setup_2.2.exe`).
+- El instalador empaqueta todo `dist\BDSolutionsUSB\`, incluida la carpeta `herramientas\ChipGenius\`.
 
 ## Soporte
 

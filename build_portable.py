@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-r"""Genera los paquetes distribuibles de BDSolutionsUSB 2.1.
+r"""Genera los paquetes distribuibles de BDSolutionsUSB 2.2.
 
 Que hace, en orden:
   1. PyInstaller en modo carpeta (BDSolutionsUSB.spec) -> dist\BDSolutionsUSB\
      (incluye el Python 3.15 de esta maquina, PyQt5 y openpyxl: el equipo
      destino no necesita instalar nada).
-  2. Copia LEEME.html y LICENSE dentro de la carpeta del paquete.
-  3. Crea dist\BDSolutionsUSB_portable_2.1.zip (portable para USB).
-  4. Si existe Inno Setup, compila installer.iss -> installer_output\BDSolutionsUSB_Setup_2.1.exe.
+  2. Copia LEEME.html, LICENSE y herramientas\ (ChipGenius) dentro de la carpeta del paquete.
+  3. Crea dist\BDSolutionsUSB_portable_2.2.zip (portable para USB).
+  4. Si existe Inno Setup, compila installer.iss -> installer_output\BDSolutionsUSB_Setup_2.2.exe.
 
 Uso:
     python build_portable.py                # paquete + zip + instalador
@@ -29,7 +29,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent
 DIST = RAIZ / "dist"
 PAQUETE = DIST / "BDSolutionsUSB"
-VERSION = "2.1"
+VERSION = "2.2"
 ZIP = DIST / ("BDSolutionsUSB_portable_%s.zip" % VERSION)
 INSTALADOR = RAIZ / "installer_output" / ("BDSolutionsUSB_Setup_%s.exe" % VERSION)
 DOCS = ("LEEME.html", "LICENSE")
@@ -59,6 +59,18 @@ def copiar_docs() -> None:
         origen = RAIZ / nombre
         if origen.exists():
             shutil.copy2(origen, PAQUETE / nombre)
+
+
+def copiar_herramientas() -> None:
+    r"""Copia herramientas\ (ChipGenius) dentro de la carpeta del paquete."""
+    origen = RAIZ / "herramientas"
+    if not origen.is_dir():
+        print("Sin carpeta herramientas\\: se omite.")
+        return
+    destino = PAQUETE / "herramientas"
+    if destino.exists():
+        shutil.rmtree(destino)
+    shutil.copytree(origen, destino)
 
 
 def crear_zip() -> Path:
@@ -108,8 +120,9 @@ def main() -> int:
             print("ERROR: no se genero %s" % (PAQUETE / "BDSolutionsUSB.exe"))
             return 1
 
-        paso("2/4 Documentacion")
+        paso("2/4 Documentacion y herramientas")
         copiar_docs()
+        copiar_herramientas()
 
         paso("3/4 ZIP portable")
         print("Creado: %s (%s)" % (crear_zip(), tamano_mb(ZIP)))

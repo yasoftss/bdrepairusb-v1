@@ -24,7 +24,7 @@ SOLO_LECTURA = False
 APP_NAME = "BDSolutionsUSB"
 MARCA = "Yasoft Soluciones Seguras"
 MARCA_LARGA = "Desarrollado por " + MARCA
-APP_VERSION = "2.1"
+APP_VERSION = "2.2"
 
 
 def _dir_origen():

@@ -1,5 +1,5 @@
 ﻿; ---------------------------------------------------------------------------
-; BDSolutionsUSB 2.1 - Inno Setup 6/7
+; BDSolutionsUSB 2.2 - Inno Setup 6/7
 ;
 ; Instalador para el paquete portatil en carpeta (PyInstaller onedir):
 ;   dist\BDSolutionsUSB\BDSolutionsUSB.exe
@@ -14,7 +14,7 @@
 ; guardan en %LOCALAPPDATA%\BDSolutionsUSB y no se borran al actualizar.
 ; ---------------------------------------------------------------------------
 #define MyAppName "BDSolutionsUSB"
-#define MyAppVersion "2.1"
+#define MyAppVersion "2.2"
 #define MyAppPublisher "Yasoft Soluciones Seguras"
 #define MyAppExeName "BDSolutionsUSB.exe"
 #define MySourceDir "dist\BDSolutionsUSB"
@@ -25,11 +25,11 @@ AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-VersionInfoVersion=2.1.0.0
+VersionInfoVersion=2.2.0.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription=Instalador de {#MyAppName} {#MyAppVersion}
 VersionInfoProductName={#MyAppName}
-VersionInfoProductVersion=2.1.0.0
+VersionInfoProductVersion=2.2.0.0
 DefaultDirName={localappdata}\Programs\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
@@ -56,6 +56,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 ; Paquete completo: .exe + _internal (Python, PyQt5, openpyxl, idiomas, iconos, dbusb.db)
+; y herramientas\ChipGenius (ChipGenius.exe + Chips.wdb)
 Source: "{#MySourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; La documentacion (LEEME.html, LICENSE) viaja dentro del paquete dist\BDSolutionsUSB
 

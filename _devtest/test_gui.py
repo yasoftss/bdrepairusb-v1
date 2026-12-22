@@ -1345,6 +1345,12 @@ check("hay panel con scroll en la app",
       len(ventana.findChildren(_QSA2)))
 
 print("== detector usb en agregar solucion ==")
+_orig_cg_resolver = app.chipgenius.resolver_ruta
+_orig_cg_lanzar = app.chipgenius.lanzar
+_orig_qfd = app.QFileDialog.getOpenFileName
+# sin ChipGenius disponible: el boton cae al respaldo de Windows
+app.chipgenius.resolver_ruta = lambda: None
+app.QFileDialog.getOpenFileName = staticmethod(lambda *a, **k: ("", ""))
 _dlg_usb = app.AddDialog(ventana)
 _fake_usb = {"letra": "E", "etiqueta": "KINGSTON",
              "capacidad_bytes": 32 * 1024 ** 3,
@@ -1459,6 +1465,142 @@ check("usa la memoria elegida",
       _puestos3 == ["marca", "capacidad", "flash_ide_name"], _puestos3)
 _dlg_usb.close()
 _dlg2.close()
+
+print("== chipgenius en agregar solucion ==")
+_cg_report = """Description: [E:]USB Mass Storage Device(Kingston DataTraveler 3.0)
+Device Vendor: Kingston
+Device Name: DataTraveler 3.0
+Controller Vendor: Phison
+Controller Part-Number: PS2251-09(PS2309) - F/W 08.01.5C [2017-06-22]
+Flash ID code: 983C98B37672 - Toshiba TC58TEG5T2JTA00 -> Total Capacity = 32GB
+USB Device ID: VID = 0951 PID = 1666
+"""
+_dlg_cg = app.AddDialog(ventana)
+check("el formulario tiene Leer informe",
+      "Leer informe" in _dlg_cg.btn_leer_cg.text(), _dlg_cg.btn_leer_cg.text())
+check("el formulario tiene VID y PID",
+      "vid" in _dlg_cg.ed and "pid" in _dlg_cg.ed)
+check("boton principal usa ChipGenius",
+      "ChipGenius" in _dlg_cg.btn_usb.text(), _dlg_cg.btn_usb.text())
+_lanzado = []
+app.chipgenius.resolver_ruta = lambda: r"C:\fake\ChipGenius.exe"
+app.chipgenius.lanzar = lambda ruta: (_lanzado.append(ruta) or (True, ""))
+app.detector_usb.listar_usb_extraibles = lambda: [_fake_usb]
+try:
+    _p_cg = _dlg_cg._detectar_usb()
+finally:
+    app.detector_usb.listar_usb_extraibles = _orig_usb
+check("el boton lanza ChipGenius", _lanzado == [r"C:\fake\ChipGenius.exe"], _lanzado)
+check("mientras tanto no rellena",
+      _p_cg == [] and _dlg_cg.ed["marca"].text() == "")
+check("avisa que copie el informe",
+      "ChipGenius" in _dlg_cg.lbl_usb.text(), _dlg_cg.lbl_usb.text())
+app.QApplication.clipboard().setText(_cg_report)
+_dlg_cg._cg_portapapeles = ""
+_dlg_cg._revisar_portapapeles_cg()
+check("el sondeo lee el portapapeles y para", not _dlg_cg._cg_timer.isActive())
+check("marca desde ChipGenius",
+      _dlg_cg.ed["marca"].text() == "Kingston", _dlg_cg.ed["marca"].text())
+check("capacidad desde ChipGenius",
+      _dlg_cg.ed["capacidad"].text() == "32 GB", _dlg_cg.ed["capacidad"].text())
+check("controlador desde ChipGenius",
+      _dlg_cg.ed["controlador"].text() == "Phison", _dlg_cg.ed["controlador"].text())
+check("controller number desde ChipGenius",
+      _dlg_cg.ed["controller_number"].text() == "PS2251-09(PS2309)",
+      _dlg_cg.ed["controller_number"].text())
+check("flash id desde ChipGenius",
+      _dlg_cg.ed["flash_id_code"].text() == "983C98B37672",
+      _dlg_cg.ed["flash_id_code"].text())
+check("flash ide desde ChipGenius",
+      _dlg_cg.ed["flash_ide_name"].text() == "Toshiba TC58TEG5T2JTA00",
+      _dlg_cg.ed["flash_ide_name"].text())
+check("vid/pid desde ChipGenius",
+      _dlg_cg.ed["vid"].text() == "0951" and _dlg_cg.ed["pid"].text() == "1666",
+      (_dlg_cg.ed["vid"].text(), _dlg_cg.ed["pid"].text()))
+check("herramienta sugerida",
+      _dlg_cg.ed["herramienta"].text() == "Phison MPALL",
+      _dlg_cg.ed["herramienta"].text())
+check("aviso con controlador y flash",
+      "ChipGenius" in _dlg_cg.lbl_usb.text()
+      and "Controlador: Phison" in _dlg_cg.lbl_usb.text()
+      and "Flash ID: 983C98B37672" in _dlg_cg.lbl_usb.text(),
+      _dlg_cg.lbl_usb.text())
+_datos_cg = _dlg_cg.data()
+check("data devuelve vid/pid",
+      _datos_cg.get("vid") == "0951" and _datos_cg.get("pid") == "1666",
+      (_datos_cg.get("vid"), _datos_cg.get("pid")))
+check("data guarda informe en observaciones",
+      "--- Informe ChipGenius ---" in _datos_cg.get("observaciones", "")
+      and "Flash ID code: 983C98B37672" in _datos_cg.get("observaciones", ""),
+      _datos_cg.get("observaciones", "")[:120])
+
+_dlg_pol = app.AddDialog(ventana)
+_dlg_pol.ed["marca"].setText("MI MARCA")
+_dlg_pol.ed["observaciones"].setText("nota del tecnico")
+_dlg_pol.ed["controlador"].setText("Viejo")
+_dlg_pol.ed["flash_id_code"].setText("VIEJO")
+_dlg_pol.ed["capacidad"].setText("4 GB")
+_dlg_pol.ed["herramienta"].setText("MI HERRAMIENTA")
+_dlg_pol._aplicar_informe_cg(_cg_report)
+check("sobrescribe controlador",
+      _dlg_pol.ed["controlador"].text() == "Phison",
+      _dlg_pol.ed["controlador"].text())
+check("sobrescribe flash id",
+      _dlg_pol.ed["flash_id_code"].text() == "983C98B37672",
+      _dlg_pol.ed["flash_id_code"].text())
+check("respeta marca escrita",
+      _dlg_pol.ed["marca"].text() == "MI MARCA", _dlg_pol.ed["marca"].text())
+check("respeta capacidad escrita",
+      _dlg_pol.ed["capacidad"].text() == "4 GB", _dlg_pol.ed["capacidad"].text())
+check("respeta herramienta escrita",
+      _dlg_pol.ed["herramienta"].text() == "MI HERRAMIENTA",
+      _dlg_pol.ed["herramienta"].text())
+_dpol = _dlg_pol.data()
+check("observaciones conserva lo escrito y anexa informe",
+      _dpol["observaciones"].startswith("nota del tecnico")
+      and "--- Informe ChipGenius ---" in _dpol["observaciones"],
+      _dpol["observaciones"][:80])
+_dlg_pol.close()
+
+_tmp_cg = _tf_lic.mkdtemp(prefix="bdr_cg_gui_")
+_ruta_txt = os.path.join(_tmp_cg, "informe.txt")
+with open(_ruta_txt, "w", encoding="utf-8") as fh:
+    fh.write(_cg_report)
+app.QApplication.clipboard().setText("no es un informe")
+app.QFileDialog.getOpenFileName = staticmethod(lambda *a, **k: (_ruta_txt, ""))
+_dlg_txt = app.AddDialog(ventana)
+try:
+    _ptxt = _dlg_txt._leer_informe_cg()
+finally:
+    app.QFileDialog.getOpenFileName = _orig_qfd
+check("lee informe de archivo txt",
+      _dlg_txt.ed["flash_id_code"].text() == "983C98B37672"
+      and "flash_id_code" in _ptxt, _ptxt)
+_dlg_txt.close()
+try:
+    os.remove(_ruta_txt)
+    os.rmdir(_tmp_cg)
+except OSError:
+    pass
+
+_dlg_fb = app.AddDialog(ventana)
+app.chipgenius.resolver_ruta = lambda: r"C:\fake\ChipGenius.exe"
+app.chipgenius.lanzar = lambda ruta: (False, "ShellExecute devolvio 5")
+app.detector_usb.listar_usb_extraibles = lambda: [_fake_usb]
+try:
+    _dlg_fb._detectar_usb()
+finally:
+    app.detector_usb.listar_usb_extraibles = _orig_usb
+check("si ChipGenius no arranca usa respaldo Windows",
+      _dlg_fb.ed["marca"].text() == "KINGSTON"
+      and "respaldo" in _dlg_fb.lbl_usb.text().lower(),
+      _dlg_fb.lbl_usb.text())
+_dlg_fb.close()
+
+app.chipgenius.resolver_ruta = _orig_cg_resolver
+app.chipgenius.lanzar = _orig_cg_lanzar
+app.QApplication.clipboard().setText("")
+_dlg_cg.close()
 
 print("== redimensionado ==")
 ventana.resize(1024, 700)

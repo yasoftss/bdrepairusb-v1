@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Léeme — BDSolutionsUSB 2.1 | Yasoft Soluciones Seguras</title>
+  <title>Léeme — BDSolutionsUSB 2.2 | Yasoft Soluciones Seguras</title>
   <style>
     :root{
       --bg:#0b110d; --bg2:#111a14; --card:#151f18; --card2:#18241c;
@@ -51,15 +51,16 @@
       <div class="brand">
         <div class="logo">BD</div>
         <div>
-          <h1>BDSolutionsUSB 2.1</h1>
+          <h1>BDSolutionsUSB 2.2</h1>
           <div class="sub">Base de datos de casos resueltos para el diagnóstico rápido y la reparación guiada de memorias USB y microSD, incluidas las protegidas contra escritura. Desarrollado por <strong>Yasoft Soluciones Seguras</strong>.</div>
         </div>
       </div>
       <div class="badges">
-        <span class="badge">Versión 2.1</span>
+        <span class="badge">Versión 2.2</span>
         <span class="badge">Base de datos de casos resueltos</span>
         <span class="badge">Interfaz en español</span>
         <span class="badge">Modo seguro: preparar, no flashear</span>
+        <span class="badge">ChipGenius incluido</span>
         <span class="badge">Windows</span>
       </div>
     </section>
@@ -78,7 +79,7 @@
         <ul class="steps">
           <li>Abre la app y revisa la pestaña <strong>Soluciones</strong>.</li>
           <li>En <strong>Firmware</strong>, selecciona la carpeta raíz del repositorio (debe contener <code>.bdsolutions_root</code>) y pulsa <strong>Reescanear</strong> si es necesario.</li>
-          <li>Detecta o importa el reporte ChipGenius.</li>
+          <li>Pulsa <strong>Nuevo caso</strong> y luego <strong>Detectar USB con ChipGenius</strong>: copia el informe de ChipGenius (Ctrl+C) o guárdalo en un <code>.txt</code> y pulsa <strong>Leer informe</strong> para rellenar el caso.</li>
           <li>Selecciona el caso recomendado.</li>
           <li>Pulsa <strong>🧙 Asistente Guiado</strong> y sigue los pasos.</li>
         </ul>
@@ -96,17 +97,16 @@
       </section>
 
       <section class="card span6">
-        <h2>Novedades de la versión 2.1</h2>
+        <h2>Novedades de la versión 2.2</h2>
         <ul>
-          <li>Interfaz moderna 2026 con tema oscuro/claro y navegación lateral.</li>
-          <li>Paleta de comandos rápida con <span class="kbd">Ctrl+K</span>.</li>
-          <li>Asistente guiado de reparación con checklist y respaldo previo.</li>
-          <li>Repositorio local de firmware anclado por Volume GUID, con botón para seleccionar la carpeta raíz desde la pestaña Firmware.</li>
-          <li>Índice recursivo de 3,754+ herramientas (incluye los archivos de la raíz del repositorio) con búsqueda y SHA-256.</li>
-          <li>Asistente de reparación más seguro: respaldo obligatorio, staging requerido, validación del resultado y registro protegido.</li>
-          <li>Ranking de efectividad por controlador/herramienta (Wilson 95%).</li>
-          <li>Parser ChipGenius mejorado: VID/PID y normalización de Flash ID.</li>
-          <li>Catálogo de marcas y pestaña Firmware integrados.</li>
+          <li><strong>Nuevo caso con ChipGenius:</strong> el botón <strong>Detectar USB con ChipGenius</strong> lanza ChipGenius sobre la memoria conectada; al copiar el informe (Ctrl+C) o guardarlo como <code>.txt</code> y pulsar <strong>Leer informe</strong>, la app rellena el caso con lo que muestra ChipGenius.</li>
+          <li><strong>Campos que rellena:</strong> marca, capacidad, controlador, controller number, Flash ID, nombre del NAND, herramienta sugerida y VID/PID, sin inventar datos. Los campos técnicos se actualizan con lo leído; marca, observaciones y herramienta escritas a mano se respetan.</li>
+          <li><strong>Informe completo:</strong> el texto íntegro de ChipGenius se anexa a las Observaciones del caso como <code>--- Informe ChipGenius ---</code>.</li>
+          <li><strong>ChipGenius incluido:</strong> <code>herramientas\ChipGenius\ChipGenius.exe</code> (v4.20.1107) y <code>Chips.wdb</code> viajan en el portable y en el instalador. La app no eleva privilegios: ChipGenius pide su propio UAC al abrirse.</li>
+          <li><strong>Ruta configurable y respaldo:</strong> si ChipGenius no está en la copia empaquetada se pide una vez el <code>.exe</code> y se guarda en <code>chipgenius.json</code>; si falta o falla, se usa la detección USB de Windows como respaldo.</li>
+          <li><strong>VID y PID editables</strong> en el formulario de nuevo caso, guardados en la base de datos.</li>
+          <li>Mejoras de rendimiento del índice de herramientas (actualización incremental y escaneo de Firmware en segundo plano) y corrección del identificador de staging.</li>
+          <li>Incluye lo de la versión 2.1: interfaz oscura 2026, paleta de comandos <span class="kbd">Ctrl+K</span>, asistente guiado con respaldo y checklist, repositorio anclado por Volume GUID, índice recursivo con SHA-256, ranking de efectividad (Wilson 95%) y catálogo de marcas.</li>
         </ul>
       </section>
 
@@ -144,6 +144,7 @@
           <li><code>repositorio.json</code> — anclaje del repositorio por Volume GUID (se crea al seleccionar la carpeta en Firmware).</li>
           <li><code>indice_herramientas.json</code> / <code>mapeos.json</code> — índice y mapeos.</li>
           <li><code>reparaciones.jsonl</code> — historial de intervenciones.</li>
+          <li><code>chipgenius.json</code> — ruta de ChipGenius elegida por el usuario, si hace falta.</li>
           <li><code>licencia.dat</code> — licencia activada en este equipo.</li>
           <li><code>staging\&lt;caso&gt;\</code> — preparación segura por caso.</li>
         </ul>
@@ -191,8 +192,9 @@
         <h2>Distribución e instalación</h2>
         <ul>
           <li><strong>Sin dependencias:</strong> el paquete incluye el intérprete de Python 3.15, PyQt5 y OpenPyXL compilados dentro de la aplicación. El equipo destino <strong>no necesita descargar ni instalar Python</strong> ni ninguna librería.</li>
-          <li><strong>Instalador Windows:</strong> <code>installer.iss</code> (Inno Setup 6/7) genera <code>installer_output\BDSolutionsUSB_Setup_2.1.exe</code>. Instala por usuario (sin administrador) en <code>%LOCALAPPDATA%\Programs\BDSolutionsUSB</code>, crea accesos directos y migra <code>datos.bin</code> de versiones previas. Al desinstalar pregunta si se borran los datos del usuario.</li>
-          <li><strong>Portable (carpeta):</strong> <code>dist\BDSolutionsUSB\</code> es la aplicación completa (<code>BDSolutionsUSB.exe</code> + <code>_internal\</code>). Se copia a un USB y se ejecuta sin instalar nada. El ZIP listo para distribuir es <code>dist\BDSolutionsUSB_portable_2.1.zip</code>.</li>
+          <li><strong>Instalador Windows:</strong> <code>installer.iss</code> (Inno Setup 6/7) genera <code>installer_output\BDSolutionsUSB_Setup_2.2.exe</code>. Instala por usuario (sin administrador) en <code>%LOCALAPPDATA%\Programs\BDSolutionsUSB</code>, crea accesos directos y migra <code>datos.bin</code> de versiones previas. Al desinstalar pregunta si se borran los datos del usuario.</li>
+          <li><strong>Portable (carpeta):</strong> <code>dist\BDSolutionsUSB\</code> es la aplicación completa (<code>BDSolutionsUSB.exe</code> + <code>_internal\</code>). Se copia a un USB y se ejecuta sin instalar nada. El ZIP listo para distribuir es <code>dist\BDSolutionsUSB_portable_2.2.zip</code>.</li>
+          <li><strong>ChipGenius incluido:</strong> el paquete portable y el instalador incluyen <code>herramientas\ChipGenius\</code> (<code>ChipGenius.exe</code> + <code>Chips.wdb</code>). El botón de «Nuevo caso» lo usa directamente; ChipGenius solicita su propio UAC al abrirse.</li>
           <li><strong>Portable (un solo archivo):</strong> <code>dist\BDSolutionsUSB.exe</code> empaqueta todo en un único ejecutable; arranca más lento porque se descomprime en cada inicio.</li>
           <li><strong>Recompilar:</strong> ejecutar <code>python build_portable.py</code> (genera la carpeta portable, el ZIP y, si está instalado Inno Setup, el instalador).</li>
           <li><strong>Datos del usuario:</strong> nunca se guardan dentro de la carpeta de instalación, así que actualizar o reinstalar no borra nada. Solo se eliminan si lo confirmas al desinstalar (ver «Datos y ubicación»).</li>
@@ -201,7 +203,7 @@
     </div>
 
     <div class="footer">
-      BDSolutionsUSB 2.1 · Yasoft Soluciones Seguras · Documento en español
+      BDSolutionsUSB 2.2 · Yasoft Soluciones Seguras · Documento en español
     </div>
   </div>
 </body>

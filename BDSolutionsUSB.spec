@@ -1,6 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
 # ---------------------------------------------------------------------------
-# BDSolutionsUSB 2.1 - spec de PyInstaller (modo carpeta / onedir)
+# BDSolutionsUSB 2.2 - spec de PyInstaller (modo carpeta / onedir)
 #
 # Genera  dist\\BDSolutionsUSB\\BDSolutionsUSB.exe  junto con la carpeta
 # _internal, que contiene el interprete de Python 3.15 de esta laptop, PyQt5,
@@ -20,7 +20,7 @@ APP_NAME = 'BDSolutionsUSB'
 hidden = [
     'idioma', 'preferencias', 'nucleo', 'asistente', 'detector_usb',
     'fuentes', 'ui_tema', 'ui_shell', 'marcas', 'ranking', 'repositorio',
-    'indice', 'wizard',
+    'indice', 'wizard', 'chipgenius',
 ]
 # openpyxl se importa dentro de funciones (exportar_xlsx): forzar su inclusion
 hidden += collect_submodules('openpyxl')
