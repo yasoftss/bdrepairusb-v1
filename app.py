@@ -2684,7 +2684,7 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Firmware", "No se encontró el archivo. Conecta el repositorio y vuelve a intentar.")
             return
         try:
-            caso_id = "caso_" + time.strftime("%Y%m%d_%H%M%S_%f")
+            caso_id = "caso_" + time.strftime("%Y%m%d_%H%M%S") + f"_{int(time.time() * 1_000_000) % 1_000_000:06d}"
             sha_indice = (herramienta or {}).get("sha256") or ""
             hashes = {os.path.abspath(ruta): sha_indice} if sha_indice else None
             reg = repositorio.preparar_staging(caso_id, [ruta], hashes=hashes)

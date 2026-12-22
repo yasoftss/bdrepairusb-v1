@@ -283,7 +283,7 @@ class AsistenteReparacionDialog(QDialog):
             return
         try:
             rutas = self._herramientas_candidatas()
-            caso_id = "caso_" + time.strftime("%Y%m%d_%H%M%S_%f")
+            caso_id = "caso_" + time.strftime("%Y%m%d_%H%M%S") + f"_{int(time.time() * 1_000_000) % 1_000_000:06d}"
             registro = repositorio.preparar_staging(
                 caso_id, rutas, hashes=getattr(self, "_hash_por_ruta", None))
             self._ruta_staging = registro.get("carpeta") or repositorio.ruta_staging(caso_id)
